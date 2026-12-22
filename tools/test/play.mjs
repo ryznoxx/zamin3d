@@ -30,7 +30,7 @@ try {
     let a, b; await js(() => zamin.visit('c1b')); await wait(400); await pg.keyboard.press('KeyF'); ok('F opens the board', await mode('draw', 3000)); await till(() => !zamin.dir.busy); await pic('board');
     await pg.mouse.move(420, 260); await pg.mouse.down(); for (let i = 0; i < 40; i++) await pg.mouse.move(420 + i * 9, 300 + Math.sin(i / 4) * 60); await pg.mouse.up(); await wait(100); await pic('drawn'); await pg.click('#d-wipe'); await wait(200); await pic('wiped'); await pg.keyboard.press('Escape'); ok('Esc leaves the board', await mode('walk', 4000)); await wait(300); ok('camera is back', (await st()).cell === 'c1b', await st());
     await pg.keyboard.press('KeyH'); await wait(400); ok('H hides the buttons', !(await seen('#bar'))); await pg.keyboard.press('KeyH'); await wait(400); ok('H shows them', await seen('#bar'));
-    await pg.mouse.wheel(0, -400); await wait(500); ok('wheel zooms', await js(() => zamin.player.fov < 55), await js(() => zamin.player.fov));
+    await pg.mouse.move(640, 300); await pg.mouse.wheel(0, -400); await wait(500); ok('wheel zooms', await js(() => zamin.player.fov < 55), await js(() => zamin.player.fov));
     // stairs
     await js(() => { zamin.visit('vest2'); }); await wait(300); a = await st(); const up = await js(() => [...document.querySelectorAll('#acts button')].map(b => b.textContent.trim())); ok('stairs are offered', up.length >= 2, up); await pg.click('#acts button:first-child'); await wait(300); await till(() => !zamin.player.path, null, 20000); b = await st(); ok('climbs to the third floor', b.st === '3' && Math.abs(b.y - 8.1) < .1, b); await pic('up');
     await js(() => { const L = [...document.querySelectorAll('#acts button')]; L[1].click(); }); await wait(300); await till(() => !zamin.player.path, null, 20000); b = await st(); ok('and down again', b.st === '2' && Math.abs(b.y - 4.7) < .1, b);
@@ -39,7 +39,7 @@ try {
     // printing the hidden star
     await js(() => zamin.visit('robot')); await wait(300); const act = await js(() => [...document.querySelectorAll('#acts button')].map(b => b.textContent.trim())); ok('printer is offered', act.length >= 2, act); await pg.click('#acts button:first-child'); await wait(3500); await pic('print'); await till(() => zamin.app.fx.stars.find(s => s.id === 'ict').print === undefined, null, 9000); await wait(1200); ok('the star is printed', await js(() => { const s = zamin.app.fx.stars.find(s => s.id === 'ict'); return !s.hide && s.big === 1; })); await pic('printed');
     // music in the dance studio
-    await js(() => zamin.visit('dance')); await wait(300); await pg.click('#acts button:first-child'); await wait(900); ok('music plays', await js(() => !!zamin.sound.mu), await js(() => zamin.app.S.ledCol)); await pic('music'); await js(() => zamin.visit('hall4')); await wait(400); ok('music stops outside', await js(() => !zamin.sound.mu));
+    await js(() => { zamin.page.card(null); zamin.visit('dance'); }); await wait(300); await pg.click('#acts button:first-child'); await wait(900); ok('music plays', await js(() => !!zamin.sound.mu), await js(() => zamin.app.S.ledCol)); await pic('music'); await js(() => zamin.visit('hall4')); await wait(400); ok('music stops outside', await js(() => !zamin.sound.mu));
   }
   if (what === 'touch') {
     const T = pg.touchscreen, cdp = await P.cx.newCDPSession(pg), ev = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id = 1]) => ({ x, y, id })) });
