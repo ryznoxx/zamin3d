@@ -1,0 +1,40 @@
+// Feet on the floor: where a visitor may stand, how high the floor is there, and the shortest way to a tapped point.
+import { ROOMS, OPEN, STAIRS, LEV, ORDER, XL, XR, X0, X1, ZF, ZB, IZ, CZ, HP, P } from './plan.js';
+import { FLIGHTS } from './rooms.js';
+import { BUILDINGS } from './citydata.js';
+
+const R = .24, inn = r => ({ x0: r.x0 === XL ? XL : r.x0 + HP, x1: r.x1 === XR ? XR : r.x1 - HP, z0: r.z0 === -IZ ? -IZ : r.z0 + HP, z1: r.z1 === IZ ? IZ : r.z1 - HP });
+const RECT = {}; for (const st of ORDER) RECT[st] = ROOMS.filter(r => r.st === st && r.type !== 'closed').map(inn);
+const WELL = STAIRS.map(s => ({ id: s.id, x0: s.x0 + (s.id === 'A' ? HP : 0), x1: s.x1 - (s.id === 'A' ? 0 : HP), z0: -IZ, z1: -CZ - HP }));
+const HOLE = {}; for (const st of ORDER) HOLE[st] = OPEN.filter(o => o.st === st && ['door', 'door2', 'gdoor', 'open'].includes(o.kind) && !o.shut);
+const WALLS = BUILDINGS.filter(b => b[1] !== '70').map(([, , p]) => { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); z0 = Math.min(z0, p[i + 1]); z1 = Math.max(z1, p[i + 1]); } return { p, x0, z0, x1, z1 }; }).filter(b => Math.hypot((b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2) < 190);
+const inPoly = (p, x, z) => { let c = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > z) !== (p[j + 1] > z) && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c; };
+
+export class Walk {
+  constructor(solids, doorOpen) { this.sol = {}; for (const [st, ...r] of solids) (this.sol[st] ||= []).push(r); this.doorOpen = doorOpen; this.x = 9.9; this.z = 13.2; this.y = 0; this.st = '0'; }
+  hit(st, x, z, r = R) { const L = this.sol[st]; if (L) for (const s of L) if (x > s[0] - r && x < s[2] + r && z > s[1] - r && z < s[3] + r) return true; return false; }
+  // floor height at a point, or null where nobody can stand. y: where the visitor is now, to choose between flights
+  floor(x, z, st, y, all) {
+    if (st !== '0') {
+      for (const w of WELL) if (x > w.x0 + .16 && x < w.x1 - .16 && z > w.z0 + .16 && z <= w.z1 + .3) {
+        if (z > -2.5) return Math.abs(y - LEV[st].y) < 1.2 ? LEV[st].y : null; let best = null; for (const f of FLIGHTS) { if (f.id !== w.id) continue; const zl = f.zs - f.run, up = (x - f.mid) * f.first > 0, my = f.y0 + f.n * f.rise; if (Math.abs(x - f.mid) < .22 && z > zl) continue; const h = z < zl ? my : up ? f.y0 + Math.min(f.n * f.rise, (f.zs - z) / .3 * f.rise) : my + Math.min(f.n * f.rise, (z - zl) / .3 * f.rise); if (best === null || Math.abs(h - y) < Math.abs(best - y)) best = h; } return best !== null && Math.abs(best - y) < .75 ? best : null; }
+      let ok = false; for (const r of RECT[st] || []) if (x > r.x0 + R && x < r.x1 - R && z > r.z0 + R && z < r.z1 - R) { ok = true; break; }
+      if (!ok) for (const o of HOLE[st] || []) { const e = Math.abs(o.c) > 7, t = (e ? .45 : HP) + R + .06, a = o.ax === 'z' ? x : z, b = o.ax === 'z' ? z : x, m = o.full ? .2 : .2; if (a > o.a0 + m && a < o.a1 - m && Math.abs(b - o.c) < t) { if (o.kind !== 'open' && !all && !this.doorOpen(o)) continue; ok = true; break; } }
+      if (ok) return this.hit(st, x, z) ? null : LEV[st].y; if (st !== '1') return null;
+    }
+    // outdoors
+    if (st === '1' || st === '0') { if (this.hit('0', x, z) || (y > .3 && this.hit('1', x, z))) return null; if (x > X0 - .3 && x < X1 + .25 && z > ZB - .25 && z < ZF + .25) return (Math.abs(x - 11.23) < .66 && z > 0) || (Math.abs(x - P(7.5)) < .56 && z < 0) ? .65 : null; if (x > 3.6 && x < 16.4 && z >= ZF && z < 11.4) return z < 9.75 ? .65 : Math.max(0, .65 - (z - 9.75) / .31 * .13); if (Math.abs(x - P(7.5)) < 1.1 && z <= ZB && z > -10.4) return z > -8.9 ? .65 : Math.max(0, .65 - (-8.9 - z) / .3 * .13); if (z > ZF && z < 9.05 && x < 3.2 && x > X0) return null; if (z < ZB && z > -8.75 && x > -21.6 && x < 21) return null;
+      if (x < -118 || x > 118 || z < -88 || z > 96) return null; for (const b of WALLS) if (x > b.x0 - R && x < b.x1 + R && z > b.z0 - R && z < b.z1 + R && (inPoly(b.p, x, z) || inPoly(b.p, x + R, z) || inPoly(b.p, x - R, z) || inPoly(b.p, x, z + R) || inPoly(b.p, x, z - R))) return null; return 0; }
+    return null;
+  }
+  storey(x, z, y) { if (x > X0 && x < X1 && z > ZB && z < ZF) { let s = 'b'; for (const k of ORDER) if (y > LEV[k].y - .9) s = k; return s; } return y > .3 && z > 0 && z < 12 ? '1' : '0'; }
+  move(dx, dz) { // slide along whatever is in the way
+    const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .06)); let moved = false; for (let i = 0; i < n; i++) for (const [a, b] of [[dx / n, 0], [0, dz / n]]) { if (!a && !b) continue; const x = this.x + a, z = this.z + b, h = this.floor(x, z, this.st, this.y); if (h !== null && Math.abs(h - this.y) < .5) { this.x = x; this.z = z; this.y = h; this.st = this.storey(x, z, h); moved = true; } } return moved;
+  }
+  place(x, z, st) { this.st = st; this.x = x; this.z = z; this.y = st === '0' ? 0 : LEV[st].y; const h = this.floor(x, z, st, this.y, 1); if (h === null) { for (let r = .2; r < 4; r += .2) for (let a = 0; a < 6.28; a += .5) { const X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r, q = this.floor(X, Z, st, this.y, 1); if (q !== null) { this.x = X; this.z = Z; this.y = q; return; } } } else this.y = h; }
+  path(tx, tz) { // A* on a 0.25 m grid of the current storey; doors count as open because they open by themselves
+    const g = .25, st = this.st === '0' ? '1' : this.st, y0 = this.y, ox = Math.min(this.x, tx) - 9, oz = Math.min(this.z, tz) - 9, w = Math.ceil((Math.abs(this.x - tx) + 18) / g), h = Math.ceil((Math.abs(this.z - tz) + 18) / g); if (w * h > 90000) return null; const memo = new Int8Array(w * h), ok = i => { if (memo[i]) return memo[i] > 0; const x = ox + (i % w) * g, z = oz + (i / w | 0) * g, q = this.floor(x, z, st, y0, 1); memo[i] = q !== null && Math.abs(q - y0) < .9 ? 1 : -1; return memo[i] > 0; }, id = (x, z) => Math.round((x - ox) / g) + Math.round((z - oz) / g) * w; const s = id(this.x, this.z); let e = id(tx, tz); if (!ok(e)) { let b = -1, bd = 1e9; const ex = e % w, ez = e / w | 0; for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) { const X = ex + i, Z = ez + j; if (X < 0 || Z < 0 || X >= w || Z >= h) continue; const k = X + Z * w, d = i * i + j * j; if (d < bd && ok(k)) { bd = d; b = k; } } if (b < 0) return null; e = b; } memo[s] = 1;
+    const G = new Float32Array(w * h).fill(1e9), from = new Int32Array(w * h).fill(-1), H = []; const push = (k, f) => { let i = H.length; H.push([f, k]); while (i) { const p = i - 1 >> 1; if (H[p][0] <= H[i][0]) break; [H[p], H[i]] = [H[i], H[p]]; i = p; } }, pop = () => { const r = H[0], l = H.pop(); if (H.length) { H[0] = l; let i = 0; for (;;) { let c = i * 2 + 1; if (c >= H.length) break; if (c + 1 < H.length && H[c + 1][0] < H[c][0]) c++; if (H[i][0] <= H[c][0]) break; [H[c], H[i]] = [H[i], H[c]]; i = c; } } return r; }, hx = e % w, hz = e / w | 0, est = k => Math.hypot(k % w - hx, (k / w | 0) - hz); G[s] = 0; push(s, est(s)); let it = 0;
+    while (H.length && it++ < 60000) { const [, k] = pop(); if (k === e) break; const x = k % w, z = k / w | 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { if (!i && !j) continue; const X = x + i, Z = z + j; if (X < 0 || Z < 0 || X >= w || Z >= h) continue; const q = X + Z * w; if (!ok(q) || (i && j && (!ok(x + i + z * w) || !ok(x + Z * w)))) continue; const c = G[k] + (i && j ? 1.414 : 1); if (c < G[q]) { G[q] = c; from[q] = k; push(q, c + est(q)); } } } if (from[e] < 0 && e !== s) return null; let P = []; for (let k = e; k >= 0; k = from[k]) P.push([ox + (k % w) * g, oz + (k / w | 0) * g]); P.reverse(); const clear = (a, b) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .12); for (let i = 1; i < n; i++) { const q = this.floor(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n, st, y0, 1); if (q === null || Math.abs(q - y0) > .9) return false; } return true; }; const out = [P[0]]; let i = 0; while (i < P.length - 1) { let j = P.length - 1; while (j > i + 1 && !clear(P[i], P[j])) j--; out.push(P[j]); i = j; } return out.slice(1);
+  }
+}
