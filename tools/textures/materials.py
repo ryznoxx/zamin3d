@@ -41,16 +41,19 @@ def veins(seed, s=1.):
     b = noise(seed+4, 1.6, 2, 200); w2 = warp(b, 30*noise(seed+5, 2, 1, 14), 30*noise(seed+6, 2, 1, 14))
     return v, np.exp(-(w2/.03)**2)*ss(.1, 1.6, noise(seed+7, 2, 1, 6)), noise(seed+8, 2., 1, 10)
 def marble():
-    v, w, c = veins(20); out = np.zeros((N, N, 3)); H = np.ones((N, N))
-    base = mix(col(243, 244, 245), col(222, 225, 229), ss(-.2, 2.2, c)*.55)
-    im = mix(mix(base, col(160, 164, 172), v*.62), col(178, 181, 186), w*.42)
-    r = np.random.default_rng(5); th, tw = 256, 512
-    for j in range(4):
-        for i in range(2):
-            oy, ox = r.integers(0, N, 2); t = np.roll(im, (oy, ox), (0, 1))[:th, :tw]
-            if r.random() < .5: t = t[:, ::-1]
-            if r.random() < .5: t = t[::-1]
-            out[j*th:(j+1)*th, i*tw:(i+1)*tw] = t*(1-.018*r.random())
+    """white porcelain with soft grey veins that run across the slab, eight different tiles of 1.2 x 0.6 m"""
+    def field(seed, hi, ax, k):  # long lines: noise stretched along x, sheared so that they climb, then shaken a little
+        a = noise(seed, 1.9, 1, hi, ax, 1.); a = warp(a, 0, X*N); return warp(a, k*noise(seed+1, 1.5, 3, 60), k*noise(seed+2, 1.5, 3, 60))
+    def line(f, w): return np.exp(-(f/w)**2)
+    big, few = field(61, 7, 2., 9), field(71, 16, 2.6, 7); on, on2 = ss(-.5, 1.1, noise(81, 2, 1, 7)), ss(.1, 1.5, noise(82, 2, 1, 9)); wd = .022+.03*ss(-1, 1.6, noise(83, 1.8, 1, 14))
+    v = line(big, wd)*on; halo = line(big, .30)*on; w = line(few, .02)*on2; c = noise(84, 2.1, 1, 9)
+    im = mix(col(243, 244, 245), col(227, 229, 233), ss(-.4, 2.4, c)*.5); im = mix(im, col(205, 208, 214), halo*.34); im = mix(im, col(150, 154, 163), v*.5); im = mix(im, col(172, 175, 182), w*.4)
+    r = np.random.default_rng(5); th, tw = 256, 512; ink = v+.5*w+.25*halo; out = np.zeros((N, N, 3)); C = []
+    for _ in range(90): oy, ox, a, b = *r.integers(0, N, 2), *r.integers(0, 2, 2); C.append((np.roll(ink, (oy, ox), (0, 1))[:th, :tw].mean(), oy, ox, a, b))
+    C.sort(); pick = [C[int(q*89)] for q in (.12, .7, .4, .9, .55, .22, .8, .32)]  # quiet and lively tiles next to each other
+    for n, (_, oy, ox, a, b) in enumerate(pick):
+        j, i = divmod(n, 2); t = np.roll(im, (oy, ox), (0, 1))[:th, :tw]; t = t[:, ::-1] if a else t; t = t[::-1, ::-1] if b else t
+        out[j*th:(j+1)*th, i*tw:(i+1)*tw] = t*(1-.018*r.random())
     gx = np.minimum(X*N % tw, tw-(X*N % tw)); gy = np.minimum(Y*N % th, th-(Y*N % th)); g = np.minimum(gx, gy)
     k = 1-ss(.4, 1.5, g); return mix(out, col(176, 178, 180), k*.8), 1-ss(3.2, .2, g)
 def greytile():
