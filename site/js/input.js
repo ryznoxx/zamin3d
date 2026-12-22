@@ -9,7 +9,7 @@ const inside = (st, x, z) => ROOMS.some(r => r.st === st && x > r.x0 + HP && x <
 const gap = (st, x, z) => OPEN.some(o => o.st === st && ['door', 'door2', 'gdoor', 'open'].includes(o.kind) && !o.shut && (o.ax === 'z' ? x > o.a0 && x < o.a1 && Math.abs(z - o.c) < .5 : z > o.a0 && z < o.a1 && Math.abs(x - o.c) < .5));
 
 export class Player {
-  constructor(app) { this.a = app; this.w = app.walk; this.yaw = 0; this.pitch = 0; this.eye = EYE; this.v = [0, 0]; this.keys = new Set(); this.joy = [0, 0]; this.path = null; this.goal = null; this.bob = 0; this.gait = 0; this.fov = 62; this.fovT = 62; this.on = {}; this.climbing = false; }
+  constructor(app) { this.a = app; this.w = app.walk; this.yaw = 0; this.pitch = 0; this.eye = EYE; this.v = [0, 0]; this.keys = new Set(); this.joy = [0, 0]; this.path = null; this.goal = null; this.bob = 0; this.gait = 0; this.fov = 62; this.fovT = 62; this.on = {}; this.climbing = false; this.level = -3; }
   place(x, z, st, yaw = 0, pitch = -3) { this.w.place(x, z, st); this.yaw = yaw; this.pitch = pitch; this.eye = this.w.y + EYE; this.v = [0, 0]; this.stop(); this.look = null; this.fovT = this.fov = 62; this.camera(); }
   stop() { this.path = null; this.climbing = false; this.a.fx.ring = null; }
   camera() { const c = this.a.cam, b = this.a.reduce ? 0 : Math.sin(this.gait * 3.6) * .016 * this.bob; c.eye = [this.w.x, this.eye + b, this.w.z]; c.yaw = this.yaw; c.pitch = this.pitch; c.fov = this.fov; }
@@ -33,7 +33,7 @@ export class Player {
     else if (this.path) {
       let p = this.path[0], dx = p[0] - w.x, dz = p[1] - w.z, d = Math.hypot(dx, dz); while (d < (this.path.length > 1 ? .28 : .1)) { this.path.shift(); if (!this.path.length) break; p = this.path[0]; dx = p[0] - w.x; dz = p[1] - w.z; d = Math.hypot(dx, dz); }
       if (!this.path.length) { this.stop(); this.on.arrive?.(); }
-      else { const v = clamp(2 + this.len * .13, 2.2, 4.6) * (this.path.length === 1 ? clamp(d * 1.8, .35, 1) : 1); vx = dx / d * v; vz = dz / d * v; if (!this.busy) { const to = Math.atan2(dx, -dz) / D, e = wrap(to - this.yaw); this.yaw = wrap(this.yaw + e * (1 - Math.exp(-dt * 3.4))); const tilt = this.climbing ? clamp((this.path.length > 3 || this.path.length === 2 ? 1 : .2) * (this.lastY < w.y - 1e-4 ? 9 : this.lastY > w.y + 1e-4 ? -16 : 0), -16, 10) : -3; this.pitch += (tilt - this.pitch) * (1 - Math.exp(-dt * 1.8)); } }
+      else { const v = clamp(2 + this.len * .13, 2.2, 4.6) * (this.path.length === 1 ? clamp(d * 1.8, .35, 1) : 1); vx = dx / d * v; vz = dz / d * v; if (!this.busy) { const to = Math.atan2(dx, -dz) / D, e = wrap(to - this.yaw); this.yaw = wrap(this.yaw + e * (1 - Math.exp(-dt * 3.4))); const tilt = this.climbing ? clamp((this.path.length > 3 || this.path.length === 2 ? 1 : .2) * (this.lastY < w.y - 1e-4 ? 9 : this.lastY > w.y + 1e-4 ? -16 : 0), -16, 10) : this.level; this.pitch += (tilt - this.pitch) * (1 - Math.exp(-dt * 1.8)); } }
     }
     if (this.look) { const [y, p] = this.look, e = wrap(y - this.yaw), k = 1 - Math.exp(-dt * 3.6); this.yaw = wrap(this.yaw + e * k); this.pitch += (p - this.pitch) * k; if (Math.abs(e) < .3 && Math.abs(p - this.pitch) < .3) this.look = null; }
     const k = 1 - Math.exp(-dt * 11); this.v[0] += (vx - this.v[0]) * k; this.v[1] += (vz - this.v[1]) * k; const x0 = w.x, z0 = w.z; this.lastY = w.y; if (Math.hypot(...this.v) > .02) w.move(this.v[0] * dt, this.v[1] * dt); const went = Math.hypot(w.x - x0, w.z - z0);

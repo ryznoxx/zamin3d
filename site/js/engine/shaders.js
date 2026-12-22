@@ -83,19 +83,21 @@ void main() {
   else { vec4 t = textureGrad(uMat, vec3(vUv, float(L)), dx, dy); alb *= t.rgb;
     float bump = float(vMat.w) / 100. * (1. - smoothstep(7., 26., dist)); if (bump > .01 && uMode.y > 0 && uMode.w == 0) { vec3 px = dFdx(vW), py = dFdy(vW), r1 = cross(py, N), r2 = cross(N, px); float det = dot(px, r1); float h0 = textureGrad(uHgt, vec3(vUv, float(L)), dx, dy).r, hx = textureGrad(uHgt, vec3(vUv + dx, float(L)), dx, dy).r - h0, hy = textureGrad(uHgt, vec3(vUv + dy, float(L)), dx, dy).r - h0; vec3 g = sign(det) * (hx * r1 + hy * r2) * .02 * bump; N = normalize(abs(det) * N - g); rough = clamp(rough + (.5 - h0) * bump * .15, .03, 1.); } }
   if ((F & F_METAL) != 0u) alb *= .92;
+  if (uPart.w > 0.) { alb = mix(alb, vec3(.60, .66, .76) * (.62 + .62 * sqrt(dot(alb, vec3(.3, .55, .15)))), uPart.w); rough = mix(rough, .9, uPart.w); emi *= 1. - .6 * uPart.w; } // the town turns into a paper model when the school is opened
   vec3 led, sky; if (uMode.x > 0) { vec3 a = texture(uLmL, vLm).rgb, b = texture(uLmS, vLm).rgb; led = a * a * uLmScale.x; sky = b * b * uLmScale.y; } else { led = vLed; sky = vSky; }
   if (uMode.x == 0 && (F & F_LEAF) == 0u && L != 23u) { float up = .5 + .5 * N.y; sky *= mix(1., .82 + .36 * up, .0); }
   vec3 E = led * uLedCol * uLight.x + sky * uSkyCol * uLight.y; float nl = dot(N, uSunDir), sh = 0.; vec3 Lo = vec3(0.);
   if (uLight.w > 0.) { float k = nl; if ((F & F_LEAF) != 0u) k = .35 + .65 * nl; if (k > 0. && dot(normalize(vN), uSunDir) > ((F & F_LEAF) != 0u ? -1. : 0.)) { sh = sunShadow(vW, normalize(vN), clamp(nl, 0., 1.)); E += uSunCol * uLight.w * max(k, 0.) * sh; } if ((F & F_LEAF) != 0u) { float t = max(dot(-V, uSunDir), 0.); Lo += alb * vec3(1.2, 1.35, .5) * uSunCol * uLight.w * sh * pow(t, 3.) * .35; } }
   bool metal = (F & F_METAL) != 0u; if (!metal) Lo += alb * E;
   if ((F & F_EMIS) != 0u) { float e = vTint.a * ((F & F_LIVE) != 0u ? uLight.z : (F & F_ART) != 0u ? uPart.z : uPart.y); emi += ((F & F_ART) != 0u ? alb : vTint.rgb) * e; if ((F & F_ART) != 0u && (F & F_LIVE) == 0u) Lo *= .25; }
-  // mirror-like part
+  // mirror-like part; where the surface bends faster than the pixels can follow, the shine is spread out instead of sparkling
+  { vec3 a = dFdx(N), b = dFdy(N); rough = sqrt(clamp(rough * rough + min((dot(a, a) + dot(b, b)) * .6, .4), 0., 1.)); }
   float nv = clamp(dot(N, V), 0., 1.), f0 = gl > .0 ? .10 : (F & F_GLOSS) != 0u ? .045 : .04; vec3 S0 = metal ? alb : vec3(f0); float gloss = 1. - rough; vec3 Fr = S0 + (max(vec3(gloss * gloss), S0) - S0) * pow(1. - nv, 5.);
-  if (uMode.w == 0 && uMode.z > 0 && (rough < .62 || metal) && (F & F_LEAF) == 0u) {
+  float shine = metal ? 1. : smoothstep(.78, .58, rough); if (uMode.w == 0 && uMode.z > 0 && shine > 0. && (F & F_LEAF) == 0u) {
     vec3 R = reflect(-V, N); vec3 r; bool done = false; float occ = 1.;
     if (uMode.z > 1 && dot(uMirP.xyz, normalize(vN)) > .999 && abs(dot(uMirP.xyz, vW) - uMirP.w) < .05 && ((F & F_GLOSS) != 0u || metal)) { vec2 q = gl_FragCoord.xy / uRes + (N.xz - vN.xz) * vec2(.05, -.05); r = textureLod(uMir, q, metal ? 0. : rough * 14.).rgb; done = true; }
     if (!done) { r = envAt(R, rough); if (uBoxA.w < .5) { float o = clamp(dot(sky, vec3(.4)) * 1.4, 0., 1.); r *= mix(.25, 1., o); } }
-    Lo += r * Fr * mix(1., .7, rough);
+    Lo += min(r, vec3(6.)) * Fr * mix(1., .7, rough) * shine;
   }
   if (sh > 0. && nl > 0. && uMode.w == 0) { vec3 H = normalize(V + uSunDir); float a = max(rough * rough, .02), d = clamp(dot(N, H), 0., 1.), q = d * d * (a * a - 1.) + 1.; Lo += Fr * uSunCol * uLight.w * sh * nl * min(a * a / (PI * q * q) * .25 / max(nv, .15), 14.) * 1.2; }
   if (uHi > 0.) Lo += vec3(.10, .24, .62) * uHi * (.35 + .65 * pow(1. - nv, 2.));
