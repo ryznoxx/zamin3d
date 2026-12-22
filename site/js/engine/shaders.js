@@ -93,7 +93,7 @@ void main() {
   float nv = clamp(dot(N, V), 0., 1.), f0 = gl > .0 ? .10 : (F & F_GLOSS) != 0u ? .045 : .04; vec3 S0 = metal ? alb : vec3(f0); float gloss = 1. - rough; vec3 Fr = S0 + (max(vec3(gloss * gloss), S0) - S0) * pow(1. - nv, 5.);
   if (uMode.w == 0 && uMode.z > 0 && (rough < .62 || metal) && (F & F_LEAF) == 0u) {
     vec3 R = reflect(-V, N); vec3 r; bool done = false; float occ = 1.;
-    if (uMode.z > 1 && dot(uMirP.xyz, normalize(vN)) > .999 && abs(dot(uMirP.xyz, vW) - uMirP.w) < .05 && ((F & F_GLOSS) != 0u || metal)) { vec2 q = gl_FragCoord.xy / uRes + (N.xz - vN.xz) * vec2(.05, -.05); r = textureLod(uMir, q, rough * 14.).rgb; done = true; }
+    if (uMode.z > 1 && dot(uMirP.xyz, normalize(vN)) > .999 && abs(dot(uMirP.xyz, vW) - uMirP.w) < .05 && ((F & F_GLOSS) != 0u || metal)) { vec2 q = gl_FragCoord.xy / uRes + (N.xz - vN.xz) * vec2(.05, -.05); r = textureLod(uMir, q, metal ? 0. : rough * 14.).rgb; done = true; }
     if (!done) { r = envAt(R, rough); if (uBoxA.w < .5) { float o = clamp(dot(sky, vec3(.4)) * 1.4, 0., 1.); r *= mix(.25, 1., o); } }
     Lo += r * Fr * mix(1., .7, rough);
   }
@@ -103,11 +103,11 @@ void main() {
   oCol = vec4(Lo * uExp, alpha);
 }`;
 export const DEPTH_VS = `#version 300 es
-precision highp float; precision highp int; layout(location=0) in vec3 aPos; layout(location=2) in vec2 aUv; layout(location=3) in uvec4 aMat; layout(location=5) in vec2 aLm; uniform mat4 uVP, uModel; out vec2 vUv, vLm; flat out uvec4 vMat; ${COMMON}
-void main() { vUv = aUv; vLm = aLm; vMat = aMat; gl_Position = uVP * uModel * vec4(aPos, 1.); }`;
+precision highp float; precision highp int; layout(location=0) in vec3 aPos; layout(location=2) in vec2 aUv; layout(location=3) in uvec4 aMat; layout(location=5) in vec2 aLm; uniform mat4 uVP, uModel; out vec2 vUv, vLm; out float vY; flat out uvec4 vMat; ${COMMON}
+void main() { vUv = aUv; vLm = aLm; vMat = aMat; vec4 w = uModel * vec4(aPos, 1.); vY = w.y; gl_Position = uVP * w; }`;
 export const DEPTH_FS = `#version 300 es
-precision highp float; precision highp int; precision highp sampler2DArray; in vec2 vUv, vLm; flat in uvec4 vMat; uniform sampler2DArray uHgt; ${COMMON}
-void main() { if ((vMat.y & F_LEAF) != 0u) { float h = textureLod(uHgt, vec3(vUv, float(vMat.x)), 1.5).r; vec2 q = vLm * 2. - 1.; float r = dot(q, q); if ((h - .18 - r * r * .75) * 7. < .5) discard; } }`;
+precision highp float; precision highp int; precision highp sampler2DArray; in vec2 vUv, vLm; in float vY; flat in uvec4 vMat; uniform sampler2DArray uHgt; uniform float uCut; ${COMMON}
+void main() { if (vY > uCut) discard; if ((vMat.y & F_LEAF) != 0u) { float h = textureLod(uHgt, vec3(vUv, float(vMat.x)), 1.5).r; vec2 q = vLm * 2. - 1.; float r = dot(q, q); if ((h - .18 - r * r * .75) * 7. < .5) discard; } }`;
 export const GLASS_FS = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DArray; precision highp samplerCube; precision highp sampler2DShadow;
 in vec3 vW, vN, vLed, vSky; in vec2 vUv, vLm; flat in uvec4 vMat; flat in vec4 vTint; in float vClip; layout(location=0) out vec4 oCol;
@@ -134,3 +134,10 @@ precision highp float; in vec2 vP; layout(location=0) out vec4 oCol; uniform sam
 vec3 tone(vec3 c) { // soft shoulder, half per channel and half by the brightest one, so bright paint neither burns out nor shifts hue
   const float p = 2.3; vec3 a = c / pow(1. + pow(c, vec3(p)), vec3(1. / p)); float m = max(c.r, max(c.g, c.b)), k = 1. / pow(1. + pow(m, p), 1. / p); return mix(a, c * k, .45); }
 void main() { vec2 q = vP - .5; vec3 c = texture(uTex, vP).rgb + texture(uBloom, vP).rgb * uP.x; c *= 1. - dot(q, q) * uP.y; c = tone(max(c, 0.)); c = mix(c * 12.92, 1.055 * pow(max(c, vec3(1e-5)), vec3(1. / 2.4)) - .055, step(.0031308, c)); float g = dot(c, vec3(.3, .59, .11)); c = mix(vec3(g), c, uP.w); c *= mix(1., g * (3. - 2. * g), .22) ; c += (hash1(gl_FragCoord.xy + uP.z) - .5) / 255.; c = mix(c, uFade.rgb, uFade.a); oCol = vec4(c, 1.); }`;
+
+// what visitors draw on a chalkboard: a picture laid over the board, lit like the board
+export const BOARD_VS = `#version 300 es
+precision highp float; uniform mat4 uVP; uniform vec3 uO, uU, uV; out vec2 vP; void main() { vec2 p = vec2(gl_VertexID & 1, gl_VertexID >> 1); vP = vec2(p.x, 1. - p.y); gl_Position = uVP * vec4(uO + uU * p.x + uV * p.y, 1.); }`;
+export const BOARD_FS = `#version 300 es
+precision highp float; in vec2 vP; layout(location=0) out vec4 oCol; uniform sampler2D uTex; uniform vec3 uL; ${COMMON}
+void main() { vec4 c = texture(uTex, vP); oCol = vec4(lin(c.rgb) * c.a * uL, c.a); }`;

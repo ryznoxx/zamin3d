@@ -1,5 +1,6 @@
-# Raw light -> denoised, padded, square-root encoded WebP.  python3 finish.py <bakeDir> <site/lm> [denoise 0/1]
+# Raw light -> denoised, padded, square-root encoded WebP.  python3 finish.py <bakeDir> <site/lm> [denoise 0/1] [storeys]
 import sys, json, numpy as np, os
+from multiprocessing import Pool
 from PIL import Image
 from scipy import ndimage as nd
 from scipy.spatial import cKDTree
@@ -12,8 +13,8 @@ def fill(a, ok):  # nearest good neighbour
     if ok.all() or not ok.any(): return a
     i = nd.distance_transform_edt(~ok, return_distances=False, return_indices=True); return a[tuple(i)]
 
-index = {}
-for st, A in M['atlas'].items():
+def storey(st):
+    A = M['atlas'][st]
     W, H = A['w'], A['h']; r = np.fromfile(f'{src}/lm-{st}.f32', 'f4').reshape(H, W, 7); ok = r[..., 6]; ch = [c[1:] for c in M['charts'] if c[0] == st]; led, sky = r[..., :3].copy(), r[..., 3:6].copy()
     # charts get wide borders so that the denoiser never mixes neighbours
     x = y = rh = 0; BW = 3072; place = []
@@ -42,7 +43,12 @@ for st, A in M['atlas'].items():
     a = np.concatenate([led[ok > 0], vv[:, :3]]); b = np.concatenate([sky[ok > 0], vv[:, 3:]]); sc = [float(np.clip(np.percentile(a, 99.93), .02, 8)), float(np.clip(np.percentile(b, 99.93), .02, 3))]
     enc = lambda z, s: (np.sqrt(np.clip(z / s, 0, 1)) * 255 + .5).astype('u1')
     full = lambda z: fill(z, ok > 0)
-    Image.fromarray(enc(full(led), sc[0])).save(f'{out}/{st}-led.webp', quality=90, method=6); Image.fromarray(enc(full(sky), sc[1])).save(f'{out}/{st}-sky.webp', quality=90, method=6)
+    Image.fromarray(enc(full(led), sc[0])).save(f'{out}/{st}-led.webp', quality=94, method=6); Image.fromarray(enc(full(sky), sc[1])).save(f'{out}/{st}-sky.webp', quality=94, method=6)
     rows = (n + 2047) // 2048; P = np.zeros((rows * 2 * 2048, 3), 'u1'); P[:n] = enc(vv[:, :3], sc[0]); P[rows * 2048:rows * 2048 + n] = enc(vv[:, 3:], sc[1]); Image.fromarray(P.reshape(rows * 2, 2048, 3)).save(f'{out}/{st}-v.webp', lossless=True, quality=60, method=4)
-    index[st] = {'rows': rows, 'sc': [round(s, 4) for s in sc]}; print(st, f'{W}x{H}', 'scale', index[st]['sc'], 'mean led %.3f sky %.3f' % (led[ok > 0].mean(), sky[ok > 0].mean()), 'hidden', int((ok == .5).sum()), 'KB', [os.path.getsize(f'{out}/{st}-{k}.webp') // 1024 for k in ('led', 'sky', 'v')], flush=True)
-json.dump(index, open(f'{out}/index.json', 'w'))
+    e = {'rows': rows, 'sc': [round(s, 4) for s in sc]}; print(st, f'{W}x{H}', 'scale', e['sc'], 'mean led %.3f sky %.3f' % (led[ok > 0].mean(), sky[ok > 0].mean()), 'hidden', int((ok == .5).sum()), 'KB', [os.path.getsize(f'{out}/{st}-{k}.webp') // 1024 for k in ('led', 'sky', 'v')], flush=True)
+    return st, e
+
+if __name__ == '__main__':
+    pick = sys.argv[4] if len(sys.argv) > 4 else 'b1234x'; todo = [s for s in M['atlas'] if s in pick and os.path.exists(f'{src}/vl-{s}.f32')]; f = f'{out}/index.json'; index = json.load(open(f)) if os.path.exists(f) else {}
+    with Pool(3) as pool: index.update(dict(pool.map(storey, todo, 1)))
+    json.dump(index, open(f, 'w'))

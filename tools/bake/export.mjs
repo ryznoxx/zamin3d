@@ -1,5 +1,5 @@
 // Writes the scene for the light baker: node export.mjs <outDir>
-import fs from 'fs'; import { build } from '../../site/js/build.js'; import { F } from '../../site/js/core.js';
+import fs from 'fs'; import { build } from '../../site/js/build.js'; import { F } from '../../site/js/core.js'; import { OPEN, LEV } from '../../site/js/plan.js';
 const out = process.argv[2]; fs.mkdirSync(out, { recursive: true }); const { B, meta } = build(), ST = ['b', '1', '2', '3', '4', 'x']; const pos = [], leafPos = [], info = [], leafInfo = [], uvs = [], shells = {}, verts = {}; for (const s of ST) { shells[s] = []; verts[s] = { p: new Float32Array((B.vcount[s] || 0) * 3), n: new Float32Array((B.vcount[s] || 0) * 3), k: new Uint8Array(B.vcount[s] || 0), nb: [] }; }
 const shut = new Set(meta.doors.filter(d => d.shut).map(d => d.st + '|' + d.key));
 for (const p of B.parts.values()) {
@@ -17,5 +17,7 @@ for (const p of B.parts.values()) {
 const wr = (n, a) => fs.writeFileSync(`${out}/${n}`, Buffer.from(a.buffer, a.byteOffset, a.byteLength)); wr('pos.f32', Float32Array.from(pos)); wr('leaf.f32', Float32Array.from(leafPos)); wr('info.u8', Uint8Array.from(info)); wr('leafinfo.u8', Uint8Array.from(leafInfo)); wr('uv.f32', Float32Array.from(uvs));
 for (const s of ST) { wr(`shell-${s}.f32`, Float32Array.from(shells[s])); wr(`vp-${s}.f32`, verts[s].p); wr(`vn-${s}.f32`, verts[s].n); wr(`vk-${s}.u8`, verts[s].k); wr(`vi-${s}.u32`, Uint32Array.from(verts[s].nb)); }
 wr('lights.f32', Float32Array.from(B.lights.flatMap(l => [...l.c, ...l.u, ...l.v, ...l.e, l.g === 'ext' ? 1 : 0, ST.indexOf(l.st)])));
+// windows and glazed doors, sampled directly as the source of daylight
+wr('portals.f32', Float32Array.from(OPEN.filter(o => ['win', 'shop', 'low', 'gdoor'].includes(o.kind)).flatMap(o => [(o.a0 + o.a1) / 2, LEV[o.st].y + (o.y0 + o.y1) / 2, Math.sign(o.c) * 7.212, (o.a1 - o.a0) / 2, 0, 0, 0, (o.y1 - o.y0) / 2, 0])));
 fs.writeFileSync(`${out}/meta.json`, JSON.stringify({ atlas: B.atlas, vcount: B.vcount, charts: B.charts.map(c => [c.st, c.x, c.y, c.tw, c.th]) })); fs.writeFileSync(`${out}/meta.txt`, ST.map(s => `${s} ${B.atlas[s]?.w || 0} ${B.atlas[s]?.h || 0} ${B.vcount[s] || 0}`).join('\n'));
 console.log('tris', pos.length / 9, 'leaf', leafPos.length / 9, 'lights', B.lights.length, JSON.stringify(B.atlas));

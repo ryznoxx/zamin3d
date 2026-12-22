@@ -87,6 +87,7 @@ export function register(B) {
   P('socket', b => { b.box(0, 0, .006, .15, .08, .012, M.whitePl, { k: null }); for (const s of [-1, 1]) b.push(T(s * .036, .04, .0125), RX(90)), b.disc(0, 0, 0, .022, M.skirting, 10, 1), b.pop(); });
   P('switch', b => { b.box(0, 0, .006, .08, .08, .012, M.whitePl, { k: null }); b.box(0, .015, .014, .05, .05, .006, M.plastic, { k: null }); });
   P('extinguisher', b => { b.cyl(0, 0, .09, .065, .42, M.red, { n: 12 }); b.cyl(0, .42, .09, .03, .07, M.blackPl, { n: 8 }); b.tube([[0, .47, .09], [.08, .44, .1], [.085, .2, .1]], .01, M.blackPl, 5); });
+  P('pa', b => { b.bar([0, .3, 0], [0, 1.5, 0], .018, M.steel, 7); for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + .5; b.bar([Math.cos(a) * .38, .01, Math.sin(a) * .38], [0, .62, 0], .011, M.steel, 5); } b.soft(0, 1.5, 0, .34, .58, .3, .03, M.blackPl); b.push(T(0, 1.68, .152), RX(90)); b.disc(0, 0, 0, .13, M.char, 20, 1); b.pop(); b.push(T(0, 1.95, .152), RX(90)); b.disc(0, 0, 0, .055, M.alu, 14, 1); b.pop(); });
   P('speaker', b => { b.soft(0, 0, .07, .17, .24, .14, .02, M.whitePl); b.push(T(0, .1, .142), RX(90)); b.disc(0, 0, 0, .055, M.char, 14, 1); b.pop(); });
   P('camera', b => { b.cyl(0, -.05, 0, .055, .05, M.whitePl, { n: 12, bot: 1 }); b.ball(0, -.055, 0, .042, M.glassDark, { n: 10, m: 6 }); });
 

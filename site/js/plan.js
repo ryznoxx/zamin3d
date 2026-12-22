@@ -21,7 +21,7 @@ export const ROOMS = [
   ['london', '2', P(8), P(12), -CZ, IZ, 'london', { conf: 'photo' }], ['hall2', '2', XL, P(8), -CZ, CZ, 'hall2', { conf: 'photo' }], ['vest2', '2', P(12), XR, -CZ, CZ, 'vest', { conf: 'guess' }],
   ['c1a', '2', P(5), P(8), ...F, 'primary', { conf: 'photo', pl: 4, art: 'wall_b', board: 'chalk_ru', poster: 'p_ru', seed: 11 }], ['c1b', '2', P(2), P(5), ...F, 'primary', { conf: 'photo', pl: 5, art: 'wall_c', board: 'chalk_uz', poster: 'p_uz', seed: 12 }], ['c2a', '2', XL, P(2), ...F, 'primary', { conf: 'photo', pl: 6, art: 'wall_d', board: 'chalk_en', poster: 'p_en', seed: 13 }],
   ['c2b', '2', P(0), P(3), ...R, 'primary', { conf: 'photo', pl: 7, art: 'wall_c', board: 'chalk_uz', poster: 'p_mult', seed: 14 }], ['c3a', '2', P(3), P(6), ...R, 'primary', { conf: 'photo', pl: 8, art: 'wall_a', board: 'chalk_ru', poster: 'p_ru', seed: 15 }], ['wc2', '2', P(6), P(7), ...R, 'wc', { conf: 'guess', pl: 25 }],
-  ['c4a', '2', P(7), P(10), ...R, 'primary', { conf: 'photo', pl: 9, art: 'wall_b', board: 'chalk_en', poster: 'p_en', seed: 16 }], ['chess', '2', P(10), P(12), ...R, 'chess', { conf: 'guess', pl: 26 }], ['med2', '2', P(12), XR, ...F, 'closed', {}],
+  ['c4a', '2', P(7), P(10), ...R, 'primary', { conf: 'photo', pl: 9, art: 'wall_b', board: 'chalk_en', poster: 'p_en', seed: 16, door: 3.62 }], ['chess', '2', P(10), P(12), ...R, 'chess', { conf: 'guess', pl: 26 }], ['med2', '2', P(12), XR, ...F, 'closed', {}],
   // third floor: IT and robotics
   ['hall3', '3', XL, P(12), -CZ, CZ, 'hall3', { conf: 'photo' }], ['vest3', '3', P(12), XR, -CZ, CZ, 'vest', { conf: 'guess' }],
   ['it', '3', P(8), P(12), ...F, 'it', { conf: 'photo', pl: 17 }], ['robot', '3', P(5), P(8), ...F, 'robot', { conf: 'photo', pl: 18 }], ['c5a', '3', P(2), P(5), ...F, 'senior', { conf: 'photo', pl: 10, board: 'wb_virus', poster: 'p_solar', seed: 21 }], ['c6a', '3', XL, P(2), ...F, 'senior', { conf: 'photo', pl: 11, board: 'wb_code', poster: 'p_en', seed: 22 }],
@@ -42,7 +42,7 @@ const door = (st, c, x, id, o = {}) => add(st, 'z', c, x - (o.w || .92) / 2, x +
 const near = (r, a) => r.z0 > 0 ? r.x0 + (r.x0 === XL ? 0 : HP) + a : r.x1 - HP - a;
 for (const r of ROOMS) {
   const wall = r.z0 === CZ ? CZ : r.z1 === -CZ ? -CZ : null; if (wall === null) continue;
-  if (r.type === 'primary' || r.type === 'senior') door(r.st, wall, near(r, 1.72), r.id, { look: r.type === 'primary' ? 'kids' : 'white', into: 1 });
+  if (r.type === 'primary' || r.type === 'senior') door(r.st, wall, r.door ?? near(r, 1.72), r.id, { look: r.type === 'primary' ? 'kids' : 'white', into: 1 });
   else if (['office', 'meeting', 'director', 'staff', 'medic', 'it', 'robot', 'dance', 'chess'].includes(r.type)) door(r.st, wall, r.id === 'office' ? 0 : r.id === 'it' ? 14.6 : r.id === 'dance' ? 14.6 : r.id === 'medic' ? 19.9 : near(r, 1.3), r.id, { look: 'white', into: 1 });
   else if (r.type === 'wc') door(r.st, wall, (r.x0 + r.x1) / 2, r.id, { look: 'white', w: .82, into: 1 });
   else if (r.type === 'closed') { door(r.st, wall, near(r, 1.3), r.id, { look: 'white', shut: 1 }); }
