@@ -1,5 +1,6 @@
 // Floor plan: storeys, room rectangles, doors, windows. X runs along the facade (right when facing it), +Z is the street.
-// Facade rhythm (14 window columns at 3.0 m) is measured from photographs; which room sits where is a plausible layout.
+// Known to be off: photographs show 10 window columns and a set-back end bay, and storeys 1.4 times the bay; the model has 14 columns.
+// which room sits where is a plausible layout.
 export const X0 = -22.25, X1 = 22.25, ZF = 7.5, ZB = -7.5, XL = -21.95, XR = 21.95, IZ = 7.2, CZ = 1.46, HP = .06;
 export const P = k => -18.77 + 3 * k;                       // pier centres = partition lines, k = 0..12
 export const WIN = k => -21 + 3 * (k - 1), WW = 1.46, WH = 1.7, SILL = .9;
