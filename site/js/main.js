@@ -171,7 +171,7 @@ function gauge() {
 function suit() {
   const res = i => { perf.i = i; app.res = STEPS[i]; app.size(); }, free = page.q === 'auto'; let ms = gauge();
   if (ms > 26 && ms < 150) { res(2); ms = gauge(); }
-  if (ms > 34 && free && app.tier !== 'low') { app.quality(app.tier === 'high' && ms < 60 ? 'mid' : 'low'); res(2); ms = gauge(); }
+  if (ms > 34 && free && app.tier !== 'low') { app.quality(app.tier === 'high' && ms < 60 ? 'mid' : 'low', true); res(2); ms = gauge(); }
   if (ms > 38) { res(4); ms = gauge(); } return ms > 110;
 }
 function pace(ms) {

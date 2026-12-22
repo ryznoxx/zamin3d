@@ -19,9 +19,9 @@ function rect(l, vp, eye) {
   let x0 = 9, y0 = 9, x1 = -9, y1 = -9, behind = 0; for (const p of q) { const r = project(vp, p); if (r[3] < .02) { behind++; continue; } x0 = Math.min(x0, r[0]); x1 = Math.max(x1, r[0]); y0 = Math.min(y0, r[1]); y1 = Math.max(y1, r[1]); } if (behind === 4) return null; if (behind) return [-1, -1, 1, 1]; return [Math.max(-1, x0), Math.max(-1, y0), Math.min(1, x1), Math.min(1, y1)];
 }
 export function visible(cell, eye, vp, isOpen, maxDepth = 7) {
-  const seen = new Set([cell.id]), out = { cells: seen, outside: cell.id === 'x' };
-  const go = (c, r, d, from) => { if (d > maxDepth) return; for (const l of c.links) { if (l === from) continue; const n = l.a === c ? l.b : l.a; if (l.up) { if (d < 3 && !seen.has(n.id)) { seen.add(n.id); go(n, r, d + 2, l); } continue; } if (!l.win && !isOpen(l)) continue;
+  const seen = new Set([cell.id]), all = [-1, -1, 1, 1], out = { cells: seen, outside: cell.id === 'x', through: new Map([[cell.id, all]]) }, T = out.through, wide = (id, q) => { const a = T.get(id); T.set(id, a ? [Math.min(a[0], q[0]), Math.min(a[1], q[1]), Math.max(a[2], q[2]), Math.max(a[3], q[3])] : q); }; // through: the piece of the screen in which each room shows
+  const go = (c, r, d, from) => { if (d > maxDepth) return; for (const l of c.links) { if (l === from) continue; const n = l.a === c ? l.b : l.a; if (l.up) { if (d < 3 && !seen.has(n.id)) { seen.add(n.id); wide(n.id, r); go(n, r, d + 2, l); } continue; } if (!l.win && !isOpen(l)) continue;
     const o = l.o, side = (o.ax === 'z' ? eye[2] : eye[0]) - o.c, toB = l.a === c; if (c.id === 'x' || d === 0) { if (Math.abs(side) > .5 && (toB ? side > 0 : side < 0)) continue; } if (c.id === 'x') { const dx = (o.a0 + o.a1) / 2 - (o.ax === 'z' ? eye[0] : eye[2]); if (Math.hypot(dx, side) > (l.o.kind === 'low' ? 14 : 75)) continue; }
-    let q = rect(l, vp, eye); if (!q) continue; q = [Math.max(q[0], r[0]), Math.max(q[1], r[1]), Math.min(q[2], r[2]), Math.min(q[3], r[3])]; if (q[2] - q[0] < .002 || q[3] - q[1] < .002) continue; if (n.id === 'x') { out.outside = true; continue; } seen.add(n.id); go(n, q, d + 1, l); } };
+    let q = rect(l, vp, eye); if (!q) continue; q = [Math.max(q[0], r[0]), Math.max(q[1], r[1]), Math.min(q[2], r[2]), Math.min(q[3], r[3])]; if (q[2] - q[0] < .002 || q[3] - q[1] < .002) continue; wide(n.id, q); if (n.id === 'x') { out.outside = true; continue; } seen.add(n.id); go(n, q, d + 1, l); } };
   go(cell, [-1, -1, 1, 1], 0, null); return out;
 }

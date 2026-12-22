@@ -12,6 +12,8 @@ export const project = (m, p) => { const w = m[3] * p[0] + m[7] * p[1] + m[11] *
 export const mirrorM = (n, d) => new Float32Array([1 - 2 * n[0] * n[0], -2 * n[0] * n[1], -2 * n[0] * n[2], 0, -2 * n[0] * n[1], 1 - 2 * n[1] * n[1], -2 * n[1] * n[2], 0, -2 * n[0] * n[2], -2 * n[1] * n[2], 1 - 2 * n[2] * n[2], 0, 2 * d * n[0], 2 * d * n[1], 2 * d * n[2], 1]);
 // near plane replaced by an arbitrary plane given in view space (Lengyel)
 export const oblique = (P, c) => { const r = new Float32Array(P), s = Math.sign, q = [(s(c[0]) + P[8]) / P[0], (s(c[1]) + P[9]) / P[5], -1, (1 + P[10]) / P[14]], k = 2 / (c[0] * q[0] + c[1] * q[1] + c[2] * q[2] + c[3] * q[3]); r[2] = c[0] * k; r[6] = c[1] * k; r[10] = c[2] * k + 1; r[14] = c[3] * k; return r; };
+// a piece of the screen [x0, y0, x1, y1] blown up to the whole of it: what falls outside is not seen through that opening
+export const crop = r => { const w = 2 / (r[2] - r[0]), h = 2 / (r[3] - r[1]); return new Float32Array([w, 0, 0, 0, 0, h, 0, 0, 0, 0, 1, 0, -(r[0] + r[2]) / 2 * w, -(r[1] + r[3]) / 2 * h, 0, 1]); };
 export const frustum = m => { const p = [], r = i => [m[i], m[4 + i], m[8 + i], m[12 + i]], w = r(3); for (let i = 0; i < 3; i++) { const a = r(i); p.push([w[0] + a[0], w[1] + a[1], w[2] + a[2], w[3] + a[3]], [w[0] - a[0], w[1] - a[1], w[2] - a[2], w[3] - a[3]]); } return p; };
 export const boxIn = (F, a, b) => { for (const p of F) { if (p[0] * (p[0] > 0 ? b[0] : a[0]) + p[1] * (p[1] > 0 ? b[1] : a[1]) + p[2] * (p[2] > 0 ? b[2] : a[2]) + p[3] < 0) return false; } return true; };
 // the lens: narrow screens get a taller angle so that a room still fits
