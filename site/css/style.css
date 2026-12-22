@@ -40,7 +40,7 @@ h2:focus, #view:focus { outline: 0; box-shadow: none; }
 
 /* ---------- loading: a page from a school notebook ---------- */
 #load { position: fixed; inset: 0; z-index: 20; background-color: #fdfdfa; background-image: linear-gradient(90deg, transparent calc(var(--m) - 1px), #e79a9a calc(var(--m) - 1px) calc(var(--m) + .6px), transparent calc(var(--m) + .6px)), linear-gradient(#cfdff3 1px, transparent 1px), linear-gradient(90deg, #cfdff3 1px, transparent 1px); background-size: 100% 100%, 22px 22px, 22px 22px; --m: 88px; transition: opacity 1.1s ease; }
-#load.gone { opacity: 0; pointer-events: none; } #load.off { display: none; }
+#load.gone { opacity: 0; pointer-events: none; } #load.off { display: none; } #load.failed { transition: none; } #load.failed :is(header, #load-now) { display: none; }
 #ink { position: absolute; inset: 0; width: 100%; height: 100%; }
 #load header { position: absolute; top: calc(var(--t) + 24px); left: calc(var(--m) + 22px); max-width: min(470px, calc(100% - var(--m) - 44px)); color: #1c3f9f; }
 #load .name { font-size: clamp(30px, 4.2vw, 50px); }
@@ -115,7 +115,7 @@ h2:focus, #view:focus { outline: 0; box-shadow: none; }
 #tour { left: var(--l); bottom: var(--b); width: 480px; max-width: calc(100% - var(--l) - var(--rt)); padding: 18px 24px 8px; } #tour h2 { font-size: 26px; } #tour p { margin-top: 6px; color: #e3ebfd; min-height: 3em; }
 #tour-n { display: flex; gap: 4px; margin: 14px 0 2px; } #tour-n i { flex: 1; height: 4px; background: rgba(255, 255, 255, .28); position: relative; overflow: hidden; } #tour-n i::after { content: ''; position: absolute; inset: 0; background: #fff; transform-origin: 0 0; transform: scaleX(var(--p, 0)); }
 .ctl { display: flex; align-items: center; margin-inline: -12px; } #t-stay { padding: 0 14px 0 10px; margin-inline-start: 6px; } #t-stay span { white-space: nowrap; } #t-exit { margin-inline-start: auto; }
-#fail { inset: 0; margin: auto; width: 460px; height: fit-content; max-width: calc(100% - 32px); padding: 34px 36px 32px; z-index: 30; } #fail h1 { font-size: 30px; } #fail p { margin: 10px 0 20px; }
+#fail { left: var(--l); bottom: var(--b); width: 460px; max-width: calc(100% - var(--l) - var(--rt)); padding: 34px 36px 32px; z-index: 30; } #fail h1 { font-size: 30px; } #fail p { margin: 10px 0 20px; }
 
 /* ---------- narrower ---------- */
 @media (max-width: 1240px) { #acts { left: calc(var(--l) + 276px); right: var(--rt); translate: none; flex-wrap: wrap-reverse; } #tip { left: calc(var(--l) + 276px); right: var(--rt); width: auto; max-width: 470px; margin-inline: auto; translate: none; } }
