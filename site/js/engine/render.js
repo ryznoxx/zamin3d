@@ -6,9 +6,13 @@ const ID = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 const OPENC = [0, 0, 0, 1], lift = (m, y) => { const r = new Float32Array(m); r[13] += y; return r; };
 const TU = { mat: 0, hgt: 1, art: 2, lmL: 3, lmS: 4, mir: 5, env: 6, room: 7, shN: 8, shF: 9, vl: 10, noise: 11, a: 12, b: 13 };
 
+const context = c => c.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
+// true where there is no graphics card and the processor draws everything
+export function noCard(canvas) { const gl = context(canvas); if (!gl) return false; let n = String(gl.getParameter(gl.RENDERER)); if (/^webkit webgl$/i.test(n)) { const e = gl.getExtension('WEBGL_debug_renderer_info'); if (e) n = String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL)); } return /swiftshader|llvmpipe|softpipe|basic render|software/i.test(n); }
+
 export class Renderer {
   constructor(canvas, q) {
-    const gl = this.gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' }); if (!gl) throw Error('webgl2');
+    const gl = this.gl = context(canvas); if (!gl) throw Error('webgl2');
     this.canvas = canvas; this.q = q; this.hdr = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float')); gl.getExtension('OES_texture_float_linear'); this.aniso = gl.getExtension('EXT_texture_filter_anisotropic'); this.parts = new Map(); this.lm = {}; this.W = this.H = 0; this.stats = {};
     this.P = { main: this.prog(VS, FS), glass: this.prog(VS, GLASS_FS), depth: this.prog(DEPTH_VS, DEPTH_FS), sky: this.prog(QUAD_VS, SKY_FS), down: this.prog(QUAD_VS, DOWN_FS), up: this.prog(QUAD_VS, UP_FS), post: this.prog(QUAD_VS, POST_FS), board: this.prog(BOARD_VS, BOARD_FS) };
     this.vaoNone = gl.createVertexArray(); this.samples = this.hdr ? Math.min(q.msaa, gl.getParameter(gl.MAX_SAMPLES)) : 0; this.white = this.tex2(1, 1, new Uint8Array([255, 255, 255, 255])); this.black = this.tex2(1, 1, new Uint8Array([0, 0, 0, 255])); this.makeNoise(); this.shN = this.shadowMap(q.shadow); this.shF = this.shadowMap(q.shadow >> 1); this.env = this.cube(q.env); this.roomEnv = this.cube(q.probe); this.mir = null; this.shKey = '';

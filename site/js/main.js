@@ -24,7 +24,7 @@ const page = new Page({
   prev: () => tour.prev(), next: () => tour.next(), play: () => tour.play(), stay: () => stayHere(), exit: () => goHome(),
   wipe: () => { boards.wipe(); sound.cloth(); }, done: () => endDraw(), sound: () => setSound(!sound.on), lang: i => { page.lang(i); keep.set('lang', LANGS[i]); acts(true); },
   hour: h => { app.flow = true; clearTimeout(page.ft); page.ft = setTimeout(() => { app.flow = false; }, 260); setHour(h); idle = 0; },
-  go: id => visit(id), floor: f => pickFloor(f), quality: q => { keep.set('q', q); app.quality(q === 'auto' ? app.auto0 : q); app.res = 1; app.size(); perf.n = 0; perf.cap = 0; },
+  go: id => visit(id), floor: f => pickFloor(f), quality: q => { keep.set('q', q); app.quality(q === 'auto' ? app.auto0 : q); app.res = 1; app.size(); perf.n = perf.sum = perf.i = perf.cap = perf.good = 0; },
   full: () => { const d = document; d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.catch(() => { }); },
   lock: () => { const p = view.requestPointerLock?.(); p?.catch?.(() => page.toast('lock_no')); page.toast('lock_hint'); }, hide: () => quiet(true),
   again: () => { page.got.clear(); for (const s of app.fx.stars) { s.got = false; s.fly = 0; if (s.id === 'ict') s.hide = true; } keep.set('stars', ''); page.setStars(); page.miniPlan(); },
@@ -72,11 +72,11 @@ async function boot(was) {
   hand = listen(view, app, player, { mode: () => ({ walk: 'walk', home: 'orbit', floors: 'orbit', draw: 'draw' })[mode] || '', joy: (x, y = 0, dx = 0, dy = 0) => page.joy(x, y, dx, dy), limits: () => mode === 'floors' ? { pitch: [4, 84], dist: [24, 190] } : { pitch: [2.5, 78], dist: [20, 125] }, tap, hover: (x, y) => { hoverAt = [x, y]; }, wake, draw: drawing });
   bindKeys(); addEventListener('resize', resize); document.addEventListener('visibilitychange', () => sound.sleep(document.hidden)); addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h !== mine && h !== room && indoors(h) && ['walk', 'home', 'floors'].includes(mode)) visit(h); });
   // first picture: the same place the pencil stood, early in the morning
-  app.size(); const f = firstFor(wide()); Object.assign(app.orbit, f); app.mode = 'orbit'; setHour(6.95); app.snap = true; app.frame(.016); await next(); app.snap = true; app.frame(.016); sketch.goal = 1; page.progress(1, 'tayyor'); while (sketch.p < 1) await next(); await rest(reduce ? .1 : .35);
+  app.size(); const f = firstFor(wide()); Object.assign(app.orbit, f); app.mode = 'orbit'; setHour(6.95); app.snap = true; app.frame(.016); await next(); app.snap = true; app.frame(.016); const slow = !ask.has('still') && suit() && !ask.has('fly'); app.snap = true; setHour(6.95); app.frame(.016); sketch.goal = 1; page.progress(1, 'tayyor'); while (sketch.p < 1) await next(); await rest(reduce ? .1 : .35);
   if (ask.has('still')) { setHour(+ask.get('hour') || 10.3); Object.assign(app.orbit, hero()); app.shift = hero().shift; window.zamin = tools(); $('load').classList.add('off'); setMode('home'); return; } window.zamin = tools();
   hot?.snapshot?.(state); if (old) { try { resume(old); return reveal(); } catch (e) { console.error(e); } }
   if (indoors(wantHash) || wantHash === 'tour') { setHour(10.3); if (wantHash === 'tour') { startTour(); } else { stand(wantHash); setMode('walk'); help(); } reveal(); return; }
-  reveal(); setMode('fly'); if (reduce) { setHour(10.3); Object.assign(app.orbit, hero()); app.shift = hero().shift; app.snap = true; return setMode('home'); } await rest(.75); app.flow = true; const H = hero(); await dir.around(H, 7.2, { each: u => setHour(lerp(6.95, 10.3, smooth(0, .94, u))) }); app.flow = false; setHour(10.3); setMode('home');
+  reveal(); setMode('fly'); if (reduce || slow) { setHour(10.3); Object.assign(app.orbit, hero()); app.shift = hero().shift; app.snap = true; return setMode('home'); } await rest(.75); app.flow = true; const H = hero(); await dir.around(H, 7.2, { each: u => setHour(lerp(6.95, 10.3, smooth(0, .94, u))) }); app.flow = false; setHour(10.3); setMode('home');
 }
 function broke(...a) { dead = true; if (sketch.p >= 1) sketch.resize(); sketch.goal = 1; page.fail(...a); }
 function reveal() { const l = $('load'); l.classList.add('gone'); setTimeout(() => l.classList.add('off'), 1300); }
@@ -160,17 +160,30 @@ function bindKeys() {
 let rs; function resize() { if (!app?.ready) return; app.size(); clearTimeout(rs); rs = setTimeout(() => { if (mode === 'home') { const h = hero(), O = app.orbit; dir.stop(); O.dist = h.dist; O.tx = h.tx; O.ty = h.ty; O.tz = h.tz; app.shift = h.shift; } else if (mode === 'floors' && !dir.busy) { const q = app.floorSel ? flat(app.floorSel) : apart(); Object.assign(app.orbit, { dist: q.dist, tx: q.tx, ty: q.ty, tz: q.tz }); app.shift = q.shift; } }, 120); }
 
 /* ---------- keeping it smooth ---------- */
-const STEPS = [1, .85, .72, .6, .5], perf = { n: 0, sum: 0, i: 0, cap: 0, good: 0, still: 0 };
+const STEPS = [1, .85, .72, .6, .5], perf = { n: 0, sum: 0, i: 0, cap: 0, good: 0 };
+// how long one picture takes on this machine; reading a pixel back waits until it is really drawn
+function gauge() {
+  const gl = app.r.gl, px = new Uint8Array(4); let ms = 1e9; app.flow = true;
+  for (let i = 0; i < 4 && (i < 2 || ms > 22) && !(i && ms > 250); i++) { const t = performance.now(); setHour(6.95 + i * .004); app.frame(.016); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); ms = Math.min(ms, performance.now() - t); }
+  app.flow = false; return app.ft = ms;
+}
+// picks a quality that this machine can keep up with before anything moves; true if even the lightest one is a slide show
+function suit() {
+  const res = i => { perf.i = i; app.res = STEPS[i]; app.size(); }, free = page.q === 'auto'; let ms = gauge();
+  if (ms > 26 && ms < 150) { res(2); ms = gauge(); }
+  if (ms > 34 && free && app.tier !== 'low') { app.quality(app.tier === 'high' && ms < 60 ? 'mid' : 'low'); res(2); ms = gauge(); }
+  if (ms > 38) { res(4); ms = gauge(); } return ms > 110;
+}
 function pace(ms) {
-  if (ask.has('still') || ms > 180 || app.flow || dir.busy && mode !== 'tour') return; perf.n++; perf.sum += ms; if (perf.n < 45) return; const a = perf.sum / perf.n; perf.n = perf.sum = 0; app.ft = a; if (a > 25) { perf.good = 0; if (perf.i < STEPS.length - 1) { perf.cap = ++perf.i; app.res = STEPS[perf.i]; app.size(); } else if (a > 36 && (page.q || 'auto') === 'auto' && app.tier !== 'low') { app.quality(app.tier === 'high' ? 'mid' : 'low'); perf.i = 2; app.res = STEPS[2]; app.size(); } }
+  if (ask.has('still') || ms > 180 && usual < 130 || app.flow || dir.busy && mode !== 'tour') return; perf.n++; perf.sum += ms; if (perf.n < 45 && (perf.n < 6 || perf.sum < 1800)) return; const a = perf.sum / perf.n; perf.n = perf.sum = 0; app.ft = a; if (a > 25) { perf.good = 0; if (perf.i < STEPS.length - 1) { perf.cap = ++perf.i; app.res = STEPS[perf.i]; app.size(); } else if (a > 36 && (page.q || 'auto') === 'auto' && app.tier !== 'low') { app.quality(app.tier === 'high' ? 'mid' : 'low'); perf.i = 2; app.res = STEPS[2]; app.size(); } }
   else if (a < 17.6 && perf.i > 0 && ++perf.good > 14 && perf.i > perf.cap - 1 && dropped < 3) { perf.good = 0; perf.i--; dropped++; app.res = STEPS[perf.i]; app.size(); }
 }
 const jobs = new Map();
-let odd = 0; function frame(t) {
-  requestAnimationFrame(frame); const ms = t - last, dt = clamp(ms / 1000 || .016, .001, .05); last = t; if (document.hidden) return; if (!$('load').classList.contains('gone') && sketch) sketch.step(dt); if (dead || !app?.ready || mode === 'load') return;
+let odd = 0, usual = 17; function frame(t) { // one late picture must not make the camera jump, but where all are late, moves still keep to the clock
+  requestAnimationFrame(frame); const ms = t - last || 16, dt = clamp(ms / 1000, .001, clamp(usual * .0014, .05, .4)); last = t; if (document.hidden) return; usual += (Math.min(ms, 600) - usual) * .2; if (!$('load').classList.contains('gone') && sketch) sketch.step(dt); if (dead || !app?.ready || mode === 'load') return;
   idle += dt; const calm = idle > 5 && mode === 'walk' && !player.moving && !player.path && !jobs.size && !sound.mu && !dir.busy && !dir.dark; if (calm && (odd ^= 1)) return; const d = calm ? dt * 2 : dt; if (!calm) pace(ms);
   for (const [k, f] of jobs) if (!f(d)) jobs.delete(k); dir.step(mode === 'tour' && tour.paused ? 0 : d); if (mode === 'tour' && tour.paused && dir.dark !== dir.goal) dir.step(1e-4);
-  if (mode === 'walk') player.step(d); else if (mode === 'home' || mode === 'floors') { hand.coast(d); if (mode === 'home' && !reduce && idle > 2 && !hand.held() && !page.panelKind && !dir.busy) app.orbit.yaw += Math.sin(app.S.time * .16) * d * .85; }
+  if (mode === 'walk') for (let r = d; r > 1e-4; r -= .05) player.step(Math.min(r, .05)); else if (mode === 'home' || mode === 'floors') { hand.coast(d); if (mode === 'home' && !reduce && idle > 2 && !hand.held() && !page.panelKind && !dir.busy) app.orbit.yaw += Math.sin(app.S.time * .16) * d * .85; }
   if (app.mode === 'orbit') { const need = app.open < .4 ? clearPitch(app.orbit) : 0; app.minP = app.snap ? need : lerp(app.minP, need, 1 - Math.exp(-d * 5)); } hover(); if (app.S.board || boards.on || app.cell) boards.see(boards.on ? boards.cur.id : app.cell?.id || ''); if (sound.mu || app.S.ledCol !== WHITE) disco(); app.frame(d); sound.live(d);
   if (mode === 'walk') { let id = app.cell.id; if (id === 'x') id = player.w.z < -7.6 ? 'yard' : 'front'; if (id !== room) { room = id; page.sign(id); tag(indoors(id) || id.startsWith('st') ? id : ''); place(); } page.me(player.w.x, player.w.z, player.yaw); nearStars(); acts(); } else if (mode === 'floors') floorTags(); else if (idle % 1 < d) place();
 }

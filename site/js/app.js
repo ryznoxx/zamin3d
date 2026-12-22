@@ -1,5 +1,5 @@
 // The model itself: loading, light, time of day, cameras, doors. The page around it lives in ui.js.
-import { Renderer } from './engine/render.js';
+import { Renderer, noCard } from './engine/render.js';
 import * as M from './engine/math.js';
 import { sunAt, light } from './engine/sun.js';
 import { LAYERS } from './core.js';
@@ -24,7 +24,7 @@ export const TIERS = {
 
 export class App {
   constructor(canvas, tier) {
-    const mob = matchMedia('(pointer: coarse)').matches, mem = navigator.deviceMemory || (mob ? 4 : 8), cores = navigator.hardwareConcurrency || 4; this.tier = tier || (mob ? (mem >= 6 && cores >= 8 ? 'mid' : 'low') : cores <= 4 || mem <= 4 ? 'mid' : 'high'); this.q = { ...TIERS[this.tier] }; this.canvas = canvas; this.r = new Renderer(canvas, this.q); this.mob = mob;
+    const mob = matchMedia('(pointer: coarse)').matches, mem = navigator.deviceMemory || (mob ? 4 : 8), cores = navigator.hardwareConcurrency || 4; this.soft = noCard(canvas); this.tier = tier || (this.soft ? 'low' : mob ? (mem >= 6 && cores >= 8 ? 'mid' : 'low') : cores <= 4 || mem <= 4 ? 'mid' : 'high'); this.q = { ...TIERS[this.tier] }; this.canvas = canvas; this.r = new Renderer(canvas, this.q); this.mob = mob;
     this.S = { time: 0, exposure: .4, sunDir: [0, 1, 0], sunCol: [3, 3, 3], skyTop: [.2, .3, .7], skyHor: [.8, .9, 1], skyAnti: [.7, .8, .9], skyCol: [1, 1, 1], ledCol: [1, .985, .95], night: 0, cloud: .55, disc: 1, sun: 1, lamps: 0, screens: 1, fog: [.0016, 60, 0, 1], bloom: .16, vignette: .55, sat: 1.03, fade: [0, 0, 0, 0], shadowRev: 0, room: p => this.roomLight(p) };
     this.hour = 10.3; this.mode = 'orbit'; this.orbit = { yaw: 32, pitch: 13, dist: 46, tx: 1.5, ty: 7.2, tz: 0, fov: 42 }; this.cam = { eye: [0, 10, 60], yaw: 0, pitch: 0, fov: 42 }; this.open = 0; this.openT = 0; this.floorSel = null; this.led = new Map(); this.inside = 0; this.res = 1; this.ft = 16; this.hooks = {}; this.doors = []; this.look = { yaw: 0, pitch: -2 }; this.reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; this.probeCell = null; this.envFace = -1; this.floorA = Object.fromEntries(ORDER.map(k => [k, 1])); this.fx = { stars: [], ring: null, mark: null }; this.shT = 0; this.shift = [0, 0]; this.minP = 0;
   }

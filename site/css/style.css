@@ -138,10 +138,11 @@ h2:focus, #view:focus { outline: 0; box-shadow: none; }
 }
 @media (max-width: 400px) { #t-stay { padding-inline: 8px; } #t-stay svg { display: none; } }
 @media (max-width: 380px) { #langs button { min-width: 44px; } .two button { padding: 0 6px; gap: 7px; font-size: 15px; } #home { padding-inline: 18px; } }
+@media (max-height: 700px) and (min-width: 721px) { #load header { top: calc(var(--t) + 10px); } #load .sub { margin-top: 6px; } }
 /* phones held sideways */
 @media (max-height: 480px) and (min-width: 560px) {
   :root { --gap: 12px; } #home { width: 380px; right: auto; padding: 18px 26px 8px; } [data-mode=home] #time { width: 236px; } #home h1 { font-size: 26px; } #home p { margin: 4px 0 10px; font-size: 14.5px; line-height: 1.4; } #b-enter { min-height: 46px; } #tour { width: 420px; right: auto; padding: 12px 20px 2px; } #tour p { min-height: 0; font-size: 15px; } #tour h2 { font-size: 20px; }
-  #load header { max-width: 340px; } #load .name { font-size: 28px; } #load .sub { font-size: 14.5px; }
+  #load header { max-width: 340px; top: calc(var(--t) + 6px); } #load .name { font-size: 28px; } #load .sub { display: none; }
   #sign { left: 50%; right: auto; translate: -50% 0; } #sign .face { min-width: 170px; } #lift { padding: 6px 9px; gap: 6px; width: auto; grid-auto-flow: column; top: auto; bottom: var(--b); translate: none; } #lift .key { height: 44px; min-width: 46px; } #panel, #panel.left, #panel.right { left: auto; right: var(--rt); top: var(--t); bottom: var(--b); width: 400px; max-height: none; border-radius: var(--r); } #tip { bottom: calc(var(--b) + 60px); }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition-duration: .01s !important; } #load { transition-duration: .4s !important; } }
