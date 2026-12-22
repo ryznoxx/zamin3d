@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="uz" data-mode="load">
+<head>
+<meta charset="utf-8">
+<title>Zamin maktabi 3D</title>
+<meta name="claude:search" content="Unofficial walk-through 3D model of Zamin maktabi (Zamin School), a private school in Yangihayot, Sergeli, Tashkent. Walk through the facade, yard, classrooms, IT and robotics rooms, canteen, event and sambo halls, change the time of day, open up the floors or take a two-minute tour. In Uzbek, Russian and English.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b49b6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bitter:wght@600;700&family=Golos+Text:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="view" tabindex="0"></canvas>
+<div id="tags" aria-hidden="true"></div>
+
+<!-- school notebook page: the building is drawn on it while the model loads -->
+<section id="load">
+  <canvas id="ink" aria-hidden="true"></canvas>
+  <header>
+    <p class="name" data-t="name">Zamin maktabi</p>
+    <p class="sub" data-t="sub">Toshkent, Yangihayot. Maktabning norasmiy 3D modeli: fasad, hovli va to‘rt qavatning ichi.</p>
+  </header>
+  <p id="load-now" role="status"><span id="load-what">Bino qurilmoqda</span> <b id="load-pct">0%</b></p>
+</section>
+
+<!-- wall plaque: the way in -->
+<main id="home" class="plaque">
+  <i class="screw"></i><i class="screw"></i><i class="screw"></i><i class="screw"></i>
+  <h1 data-t="name">Zamin maktabi</h1>
+  <p data-t="sub"></p>
+  <button id="b-enter" class="main" type="button"><svg data-i="door"></svg><span data-t="enter"></span></button>
+  <div class="two">
+    <button id="b-tour" type="button"><svg data-i="play"></svg><span data-t="tour"></span></button>
+    <button id="b-floors" type="button"><svg data-i="layers"></svg><span data-t="floors"></span></button>
+  </div>
+</main>
+
+<nav id="bar">
+  <div id="langs" role="group"></div>
+  <button id="b-star" class="plate wide" type="button"><svg data-i="star" class="gold"></svg><span id="star-n">0/12</span></button>
+  <button id="b-time" class="plate" type="button" aria-expanded="false" aria-controls="time"><svg data-i="sun"></svg></button>
+  <button id="b-sound" class="plate" type="button" aria-pressed="false"><svg data-i="mute"></svg></button>
+  <button id="b-menu" class="plate" type="button"><svg data-i="menu"></svg></button>
+</nav>
+<button id="b-out" class="plate wide" type="button"><svg data-i="out"></svg><span></span></button>
+<button id="b-skip" class="plate wide" type="button"><span data-t="skip"></span><svg data-i="next"></svg></button>
+
+<div id="time" class="sheet">
+  <div class="row"><label for="hour" data-t="time"></label><output id="hour-t" for="hour">10:20</output></div>
+  <input id="hour" type="range" min="5" max="22" step="0.05" value="10.33">
+</div>
+
+<!-- the sign that hangs in the corridor -->
+<button id="sign" type="button"><i></i><i></i><span class="face"><strong id="sign-a"></strong><small id="sign-b"></small></span></button>
+<div id="acts" role="group"></div>
+<div id="tip" class="sheet" role="status"><p></p><button type="button" data-t="ok"></button></div>
+<div id="toast" role="status"></div>
+<div id="joy" aria-hidden="true"><i></i></div>
+<button id="b-map" type="button"><svg id="mini" aria-hidden="true"></svg><span><svg data-i="map"></svg><span data-t="map"></span></span></button>
+
+<div id="lift" role="group"></div>
+<aside id="card" class="sheet"></aside>
+<aside id="panel" class="sheet" role="dialog" aria-labelledby="panel-t"><header><h2 id="panel-t" tabindex="-1"></h2><button id="panel-x" class="icon" type="button"><svg data-i="close"></svg></button></header><div id="panel-b"></div></aside>
+
+<div id="draw" class="sheet" role="toolbar"><div id="inks" role="radiogroup"></div><button id="d-wipe" type="button"><svg data-i="wipe"></svg><span data-t="wipe"></span></button><button id="d-done" class="main" type="button"><svg data-i="check"></svg><span data-t="done"></span></button></div>
+
+<section id="tour" class="plaque">
+  <div id="tour-w" aria-live="polite"><h2 id="tour-a"></h2><p id="tour-b"></p></div>
+  <div id="tour-n" aria-hidden="true"></div>
+  <div class="ctl">
+    <button id="t-prev" class="icon" type="button"><svg data-i="prev"></svg></button><button id="t-play" class="icon" type="button"><svg data-i="pause"></svg></button><button id="t-next" class="icon" type="button"><svg data-i="next"></svg></button>
+    <button id="t-stay" type="button"><svg data-i="walk"></svg><span data-t="explore"></span></button>
+    <button id="t-exit" class="icon" type="button"><svg data-i="close"></svg></button>
+  </div>
+</section>
+
+<section id="fail" class="plaque" role="alert" hidden><i class="screw"></i><i class="screw"></i><i class="screw"></i><i class="screw"></i><h1 id="fail-t"></h1><p id="fail-p"></p><button id="fail-b" class="main" type="button"></button></section>
+<noscript><p class="nojs">3D model JavaScript bilan ishlaydi. Uni brauzer sozlamalarida yoqing. / Для 3D-модели нужен JavaScript. / The 3D model needs JavaScript.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
