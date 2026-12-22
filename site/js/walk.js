@@ -19,7 +19,7 @@ export class Walk {
       for (const w of WELL) if (x > w.x0 + .16 && x < w.x1 - .16 && z > w.z0 + .16 && z <= w.z1 + .3) {
         if (z > -2.5) return Math.abs(y - LEV[st].y) < 1.2 ? LEV[st].y : null; let best = null; for (const f of FLIGHTS) { if (f.id !== w.id) continue; const zl = f.zs - f.run, up = (x - f.mid) * f.first > 0, my = f.y0 + f.n * f.rise; if (Math.abs(x - f.mid) < .22 && z > zl) continue; const h = z < zl ? my : up ? f.y0 + Math.min(f.n * f.rise, (f.zs - z) / .3 * f.rise) : my + Math.min(f.n * f.rise, (z - zl) / .3 * f.rise); if (best === null || Math.abs(h - y) < Math.abs(best - y)) best = h; } return best !== null && Math.abs(best - y) < .75 ? best : null; }
       let ok = false; for (const r of RECT[st] || []) if (x > r.x0 + R && x < r.x1 - R && z > r.z0 + R && z < r.z1 - R) { ok = true; break; }
-      if (!ok) for (const o of HOLE[st] || []) { const e = Math.abs(o.c) > 7, t = (e ? .45 : HP) + R + .06, a = o.ax === 'z' ? x : z, b = o.ax === 'z' ? z : x, m = all ? .25 : .2; if (a > o.a0 + m && a < o.a1 - m && Math.abs(b - o.c) < t) { if (o.kind !== 'open' && !all && !this.doorOpen(o)) continue; ok = true; break; } }
+      if (!ok) for (const o of HOLE[st] || []) { const e = o.ax === 'z' && Math.abs(o.c) > 7, t = (e ? .45 : HP) + R + .06, a = o.ax === 'z' ? x : z, b = o.ax === 'z' ? z : x, m = all ? .25 : .2; if (a > o.a0 + m && a < o.a1 - m && Math.abs(b - o.c) < t) { if (o.kind !== 'open' && !all && !this.doorOpen(o)) continue; ok = true; break; } }
       if (ok) return this.hit(st, x, z) ? null : LEV[st].y; if (st !== '1') return null;
     }
     // outdoors

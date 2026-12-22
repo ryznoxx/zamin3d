@@ -11,18 +11,18 @@ const gap = (st, x, z) => OPEN.some(o => o.st === st && ['door', 'door2', 'gdoor
 export class Player {
   constructor(app) { this.a = app; this.w = app.walk; this.yaw = 0; this.pitch = 0; this.eye = EYE; this.v = [0, 0]; this.keys = new Set(); this.joy = [0, 0]; this.path = null; this.goal = null; this.bob = 0; this.gait = 0; this.fov = 62; this.fovT = 62; this.on = {}; this.climbing = false; this.level = -3; }
   place(x, z, st, yaw = 0, pitch = -3) { this.w.place(x, z, st); this.yaw = yaw; this.pitch = pitch; this.eye = this.w.y + EYE; this.v = [0, 0]; this.stop(); this.look = null; this.fovT = this.fov = 62; this.camera(); }
-  stop() { this.path = null; this.climbing = false; this.a.fx.ring = null; }
+  stop() { this.path = null; this.then = null; this.climbing = false; this.a.fx.ring = null; }
   camera() { const c = this.a.cam, b = this.a.reduce ? 0 : Math.sin(this.gait * 3.6) * .016 * this.bob; c.eye = [this.w.x, this.eye + b, this.w.z]; c.yaw = this.yaw; c.pitch = this.pitch; c.fov = this.fov; }
   turn(dx, dy) { this.yaw = wrap(this.yaw + dx); this.pitch = clamp(this.pitch + dy, -78, 78); this.look = null; this.busy = .7; }
   face(yaw, pitch) { this.look = [yaw, pitch]; }
-  // to a point on this storey
-  goto(x, z) { const p = this.w.path(x, z); if (!p || !p.length) return false; this.path = p; this.climbing = false; const e = p[p.length - 1]; this.a.fx.ring = { x: e[0], y: this.w.y, z: e[1], t: 0 }; this.len = p.reduce((s, q, i) => s + Math.hypot(q[0] - (i ? p[i - 1][0] : this.w.x), q[1] - (i ? p[i - 1][1] : this.w.z)), 0); return true; }
+  // to a point on this storey; `then` runs on arrival, unless the visitor goes elsewhere meanwhile
+  goto(x, z, then) { const p = this.w.path(x, z); if (!p || !p.length) return false; this.path = p; this.then = then; this.climbing = false; const e = p[p.length - 1]; this.a.fx.ring = { x: e[0], y: this.w.y, z: e[1], t: 0 }; this.len = p.reduce((s, q, i) => s + Math.hypot(q[0] - (i ? p[i - 1][0] : this.w.x), q[1] - (i ? p[i - 1][1] : this.w.z)), 0); return true; }
   stairs() { const c = this.a.cell; return c?.stair ? c.stair : null; }
   // one storey up or down the staircase the visitor stands on or beside
   climb(up) {
     const w = this.w, id = this.stairs() || (w.x > 0 ? 'A' : 'B'); let f; for (const q of FLIGHTS) if (q.id === id) { const m = w.y; if (up ? m >= q.y0 - .3 && m < q.y1 - .3 : m > q.y0 + .3 && m <= q.y1 + .3) f = q; } if (!f) return false;
     const k = (f.x1 - f.x0) / 4, a = f.mid + f.first * k, b = f.mid - f.first * k, zl = f.zs - f.run - .5, half = f.y0 + f.n * f.rise, P = up ? [[a, -2.05], [a, zl], [b, zl], [b, -2.05], [b, -.9]] : [[b, -2.05], [b, zl], [a, zl], [a, -2.05], [a, -.9]]; const past = up ? w.y > half - .1 : w.y < half + .1, low = up ? w.y > f.y0 + .1 : w.y < f.y1 - .1; if (past && w.z < -2.3) P.splice(0, 2); else if (low && w.z < -2.3) P.splice(0, 1);
-    this.path = P; this.climbing = true; this.len = 9; this.a.fx.ring = null; return true;
+    this.path = P; this.then = null; this.climbing = true; this.len = 9; this.a.fx.ring = null; return true;
   }
   canClimb() { const c = this.a.cell, w = this.w; if (!c || c.id === 'x') return null; const near = c.stair || (c.type === 'vest' || c.type === 'vestb') || (/^hall|sambo/.test(c.id) && w.x < -18.5 && w.z < 1.5); if (!near) return null; return { up: w.y < LEV[4].y - .4, down: w.y > LEV.b.y + .4 }; }
   key(e, down) { const m = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', KeyD: 'r', ArrowLeft: 'tl', ArrowRight: 'tr', KeyQ: 'tl', KeyE: 'tr', ShiftLeft: 'run', ShiftRight: 'run' }[e.code]; if (!m) return false; down ? this.keys.add(m) : this.keys.delete(m); return true; }
@@ -32,7 +32,7 @@ export class Player {
     if (l > .05) { const v = 2.5 * run, c = Math.cos(this.yaw * D), n = Math.sin(this.yaw * D); vx = (n * f + c * s) * v; vz = (-c * f + n * s) * v; }
     else if (this.path) {
       let p = this.path[0], dx = p[0] - w.x, dz = p[1] - w.z, d = Math.hypot(dx, dz); while (d < (this.path.length > 1 ? .28 : .1)) { this.path.shift(); if (!this.path.length) break; p = this.path[0]; dx = p[0] - w.x; dz = p[1] - w.z; d = Math.hypot(dx, dz); }
-      if (!this.path.length) { this.stop(); this.on.arrive?.(); }
+      if (!this.path.length) { const f = this.then; this.stop(); f?.(); }
       else { const v = clamp(2 + this.len * .13, 2.2, 4.6) * (this.path.length === 1 ? clamp(d * 1.8, .35, 1) : 1); vx = dx / d * v; vz = dz / d * v; if (!this.busy) { const to = Math.atan2(dx, -dz) / D, e = wrap(to - this.yaw); this.yaw = wrap(this.yaw + e * (1 - Math.exp(-dt * 3.4))); const tilt = this.climbing ? clamp((this.path.length > 3 || this.path.length === 2 ? 1 : .2) * (this.lastY < w.y - 1e-4 ? 9 : this.lastY > w.y + 1e-4 ? -16 : 0), -16, 10) : this.level; this.pitch += (tilt - this.pitch) * (1 - Math.exp(-dt * 1.8)); } }
     }
     if (this.look) { const [y, p] = this.look, e = wrap(y - this.yaw), k = 1 - Math.exp(-dt * 3.6); this.yaw = wrap(this.yaw + e * k); this.pitch += (p - this.pitch) * k; if (Math.abs(e) < .3 && Math.abs(p - this.pitch) < .3) this.look = null; }
