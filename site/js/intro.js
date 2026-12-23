@@ -1,10 +1,10 @@
 // While the model loads, the school is drawn in ballpoint on squared paper, from the very spot where the 3D camera will stand.
 import { lens, lookAt, perspective, mulM, project, add, clamp } from './engine/math.js';
-import { OPEN, SHOP, LEV, WIN, WW, P, X0, X1, ZF, ZB, SIGN } from './plan.js';
+import { OPEN, SHOP, LEV, WIN, WW, P, X0, X1, XM, ZF, ZG, ZB, SIGN } from './plan.js';
 import { GLYPHS } from './letters.js';
 
-export const FIRST = { yaw: 17, pitch: 4.5, dist: 50, tx: .5, ty: 7.4, tz: 2 }; // orbit the drawing and the first 3D frame share
-export const firstFor = a => a < .8 ? { ...FIRST, yaw: 12, dist: 74, ty: 6.4, tx: 2 } : a < 1.25 ? { ...FIRST, dist: 60 } : FIRST;
+export const FIRST = { yaw: 17, pitch: 4.5, dist: 46, tx: 1.8, ty: 7.6, tz: 2 }; // orbit the drawing and the first 3D frame share
+export const firstFor = a => a < .8 ? { ...FIRST, yaw: 12, dist: 68, ty: 7, tx: 2 } : a < 1.25 ? { ...FIRST, dist: 56 } : FIRST;
 export const orbitEye = o => { const p = o.pitch * Math.PI / 180, y = o.yaw * Math.PI / 180; return [o.tx + Math.sin(y) * Math.cos(p) * o.dist, o.ty + Math.sin(p) * o.dist, o.tz + Math.cos(y) * Math.cos(p) * o.dist]; };
 
 const INK = '#2247b4', SOFT = '#7d97d6', SUN = '#f0a92c', LIT = '#ffc83d';
@@ -12,25 +12,26 @@ const INK = '#2247b4', SOFT = '#7d97d6', SUN = '#f0a92c', LIT = '#ffc83d';
 // strokes in school coordinates: [time from, time to, colour, width, points]
 function strokes() {
   const S = [], add = (a, b, c, w, ...p) => S.push([a, b, c, w, p]), f = ZF, box = (a, b, c, w, x0, y0, x1, y1, z) => { const d = (b - a) / 4; add(a, a + d, c, w, [x0, y0, z], [x0, y1, z]); add(a + d, a + 2 * d, c, w, [x0, y1, z], [x1, y1, z]); add(a + 2 * d, a + 3 * d, c, w, [x1, y1, z], [x1, y0, z]); add(a + 3 * d, b, c, w, [x1, y0, z], [x0, y0, z]); };
-  // ground and outline
-  add(0, .05, INK, 1.5, [-46, 0, f + 6], [46, 0, f + 6]); add(.03, .08, INK, 1.7, [X0, 0, f], [X0, 15.4, f]); add(.06, .12, INK, 1.7, [X1, 0, f], [X1, 15.4, f]); add(.10, .15, INK, 1.7, [X1, 0, ZB], [X1, 15.4, ZB]); add(.10, .14, SOFT, 1, [X1, .62, f], [X1, .62, ZB]);
-  for (const [y, z0, z1] of [[15.4, f + .38, ZB - .38], [16, f + .38, ZB - .38]]) { add(.12, .2, INK, 1.6, [X0 - .38, y, z0], [X1 + .38, y, z0]); add(.18, .22, INK, 1.4, [X1 + .38, y, z0], [X1 + .38, y, z1]); } for (const x of [X0 - .38, X1 + .38]) add(.2, .22, INK, 1.3, [x, 15.4, f + .38], [x, 16, f + .38]);
+  // ground and outline; the end bay on the right stands back
+  const g = ZG, YC = 16.18, YT = 16.78, o = .38; add(0, .05, INK, 1.5, [-46, 0, f + 6], [46, 0, f + 6]); add(.03, .08, INK, 1.7, [X0, 0, f], [X0, YC, f]); add(.06, .12, INK, 1.7, [XM, 0, f], [XM, YC, f]); add(.08, .13, INK, 1.7, [X1, 0, g], [X1, YC, g]); add(.10, .15, INK, 1.7, [X1, 0, ZB], [X1, YC, ZB]); add(.10, .14, SOFT, 1, [X1, .62, g], [X1, .62, ZB]); add(.12, .15, SOFT, 1, [17.85, 4.7, g], [17.85, YC, g]);
+  for (const y of [YC, YT]) { add(.12, .19, INK, 1.6, [X0 - o, y, f + o], [XM + o, y, f + o]); add(.18, .19, INK, 1.4, [XM + o, y, f + o], [XM + o, y, g + o]); add(.18, .2, INK, 1.6, [XM + o, y, g + o], [X1 + o, y, g + o]); add(.19, .22, INK, 1.4, [X1 + o, y, g + o], [X1 + o, y, ZB - o]); } for (const [x, z] of [[X0 - o, f + o], [XM + o, f + o], [X1 + o, g + o]]) add(.2, .22, INK, 1.3, [x, YC, z], [x, YT, z]);
+  add(.2, .23, INK, 1.4, [XM + .2, YT, g - .6], [XM + .2, 18.9, g - .6], [X1 - .3, 18.9, g - .6], [X1 - .3, YT, g - .6]);
   // canopy
-  const c = f + 1.8; add(.2, .27, INK, 1.7, [X0, 3.85, c], [X1, 3.85, c]); add(.22, .29, INK, 1.7, [X0, 4.7, c], [X1, 4.7, c]); add(.28, .3, INK, 1.4, [X0, 3.85, c], [X0, 4.7, c]); add(.28, .3, INK, 1.4, [X1, 3.85, c], [X1, 4.7, c]); add(.29, .31, INK, 1.2, [X1, 4.7, c], [X1, 4.7, f]); add(.29, .31, INK, 1.2, [X1, 3.85, c], [X1, 3.85, f]);
+  const c = f + 1.8, d = g + 1.8; for (const y of [3.85, 4.7]) { add(.2, .27, INK, 1.7, [X0, y, c], [XM, y, c]); add(.26, .28, INK, 1.4, [XM, y, c], [XM, y, d], [X1, y, d]); add(.29, .31, INK, 1.2, [X1, y, d], [X1, y, g]); } for (const [x, z] of [[X0, c], [XM, c], [X1, d]]) add(.28, .3, INK, 1.4, [x, 3.85, z], [x, 4.7, z]);
   // slats
-  [-21.62, P(0), P(10), P(11)].forEach((x, k) => { const n = k ? 4 : 2; for (let i = 0; i < n; i++) for (const e of [-.1, .1]) add(.3 + k * .02 + i * .008, .36 + k * .02 + i * .008, e < 0 ? INK : SOFT, 1, [x + (i - (n - 1) / 2) * .285 + e, 4.72, f + .07], [x + (i - (n - 1) / 2) * .285 + e, 15.4, f + .07]); });
+  [[-15.4, 3], [P(2) - .15, 4], [P(10) + .15, 4], [14.76, 4]].forEach(([x, n], k) => { for (let i = 0; i < n; i++) for (const e of [-.1, .1]) add(.3 + k * .02 + i * .008, .36 + k * .02 + i * .008, e < 0 ? INK : SOFT, 1, [x + (i - (n - 1) / 2) * .285 + e, 4.72, f + .07], [x + (i - (n - 1) / 2) * .285 + e, YC, f + .07]); });
   // windows, column by column
-  for (const o of OPEN) if (o.kind === 'win' && o.c > 0 && o.st !== '1') { const y0 = LEV[o.st].y + o.y0, y1 = LEV[o.st].y + o.y1, t = .36 + (o.k - 1) * .03 + (4 - +o.st) * .012, ty = y1 - .43; box(t, t + .035, INK, 1.25, o.a0, y0, o.a1, y1, f); add(t + .03, t + .04, SOFT, 1, [o.a0, ty, f], [o.a1, ty, f]); for (const s of [1, 2]) add(t + .035, t + .045, SOFT, 1, [o.a0 + WW * s / 3, y0, f], [o.a0 + WW * s / 3, ty, f]); }
+  for (const o of OPEN) if (o.kind === 'win' && o.c > 0) { const y0 = LEV[o.st].y + o.y0, y1 = LEV[o.st].y + o.y1, t = .36 + (o.k - 3) * .042 + (4 - +o.st) * .012, ty = y1 - .43; box(t, t + .035, INK, 1.25, o.a0, y0, o.a1, y1, f); add(t + .03, t + .04, SOFT, 1, [o.a0, ty, f], [o.a1, ty, f]); for (const s of [1, 2]) add(t + .035, t + .045, SOFT, 1, [o.a0 + WW * s / 3, y0, f], [o.a0 + WW * s / 3, ty, f]); }
   // shop front, door, steps
   SHOP.forEach(([a, b], i) => { const t = .62 + i * .014; box(t, t + .03, INK, 1.2, a, .73, b, 3.8, f); add(t + .02, t + .035, SOFT, 1, [a, 2.85, f], [b, 2.85, f]); }); box(.8, .85, INK, 1.6, 10.33, .65, 12.13, 2.95, f); add(.84, .86, INK, 1.2, [11.23, .65, f], [11.23, 2.95, f]);
-  for (let i = 0; i < 5; i++) add(.82 + i * .008, .86 + i * .008, i ? SOFT : INK, 1.1, [3.5, .65 - i * .13, 9.75 + i * .31], [16.5, .65 - i * .13, 9.75 + i * .31]); add(.86, .88, INK, 1.2, [3.5, 0, 11.3], [3.5, .65, 9.75], [3.5, .65, f]); add(.86, .88, INK, 1.2, [16.5, 0, 11.3], [16.5, .65, 9.75], [16.5, .65, f]);
+  for (let i = 0; i < 5; i++) add(.82 + i * .008, .86 + i * .008, i ? SOFT : INK, 1.1, [3.5, .65 - i * .13, 9.75 + i * .31], [15.3, .65 - i * .13, 9.75 + i * .31]); add(.86, .88, INK, 1.2, [3.5, 0, 11.3], [3.5, .65, 9.75], [3.5, .65, f]); add(.86, .88, INK, 1.2, [15.3, 0, 11.3], [15.3, .65, 9.75], [15.3, .65, f]);
   // the sign
   const cap = .77, ex = 9.3, z = c + .04; const ring = []; for (let i = 0; i <= 28; i++) { const a = i / 28 * Math.PI * 2; ring.push([ex + Math.sin(a) * .64, 4.36 + Math.cos(a) * .64, z]); } add(.86, .9, INK, 1.7, ...ring); add(.89, .91, INK, 1, ...ring.map(p => [ex + (p[0] - ex) * .72, 4.36 + (p[1] - 4.36) * .72, z]));
   SIGN.forEach(([ch, l, r], i) => { const g = GLYPHS[ch]; let lo = 9, hi = -9; for (let k = 0; k < g.t.length; k += 2) { lo = Math.min(lo, g.t[k]); hi = Math.max(hi, g.t[k]); } const s = (r - l) / (hi - lo); for (const q of g.r) { const p = []; for (let k = 0; k < q.length; k += 2) p.push([ex + (l + (q[k] - lo) * s) * cap, 3.925 + q[k + 1] * cap, z]); p.push(p[0]); add(.885 + i * .009, .9 + i * .009, INK, 1.5, ...p); } });
   return S;
 }
 // panes that light up as loading goes on
-const panes = () => { const L = []; for (const o of OPEN) if (o.kind === 'win' && o.c > 0 && o.st !== '1') { const y = LEV[o.st].y; L.push([.42 + (o.k * 7 % 14) / 14 * .5 + (+o.st) * .008, o.a0, y + o.y0, o.a1, y + o.y1]); } SHOP.forEach(([a, b], i) => L.push([.72 + (i * 5 % 13) * .018, a, .73, b, 3.8])); return L; };
+const panes = () => { const L = []; for (const o of OPEN) if (o.kind === 'win' && o.c > 0) { const y = LEV[o.st].y; L.push([.42 + (o.k * 7 % 14) / 14 * .5 + (+o.st) * .008, o.a0, y + o.y0, o.a1, y + o.y1]); } SHOP.forEach(([a, b], i) => L.push([.72 + (i * 5 % 13) * .018, a, .73, b, 3.8])); return L; };
 
 export class Sketch {
   constructor(canvas) { this.c = canvas; this.g = canvas.getContext('2d'); this.p = 0; this.goal = .02; this.S = strokes(); this.W = panes(); this.t = 0; this.resize(); }

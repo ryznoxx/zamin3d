@@ -11,7 +11,7 @@ export const LINKS = OPEN.map((o, i) => { const a = near(o, -1), b = near(o, 1),
 for (const s of STAIRS) for (let i = 0; i < 4; i++) { const a = CELLS.get('st' + s.id + ORDER[i]), b = CELLS.get('st' + s.id + ORDER[i + 1]), l = { up: 1, a, b }; a.links.push(l); b.links.push(l); }
 
 export function cellAt(x, y, z) { // y is the eye
-  if (y < 15.2) for (const c of CELLS.values()) if (c.id !== 'x' && x > c.x0 - .08 && x < c.x1 + .08 && z > c.z0 - .08 && z < c.z1 + .08 && y > c.y0 && y < c.y1 + .1) return c;
+  if (y < 15.6) for (const c of CELLS.values()) if (c.id !== 'x' && x > c.x0 - .08 && x < c.x1 + .08 && z > c.z0 - .08 && z < c.z1 + .08 && y > c.y0 && y < c.y1 + .1) return c;
   return CELLS.get('x');
 }
 function rect(l, vp, eye) {

@@ -2,6 +2,7 @@
    and scatters trees, cars and lamp posts where there is room for them.   python3 tools/ground.py site/js/citydata.js site/js/ground.js"""
 import json, math, random, re, sys
 import mapbox_earcut as earcut, numpy as np
+import shapely
 from shapely.geometry import Polygon, LineString, Point, box, MultiPolygon
 from shapely.ops import unary_union, linemerge
 from shapely.prepared import prep
@@ -11,28 +12,28 @@ def arr(n): return json.loads(re.search(r'export const %s = (\[.*?\n\]);' % n, s
 B, RO, LA = arr('BUILDINGS'), arr('ROADS'), arr('LAND')
 pts = lambda p: [(p[i], p[i+1]) for i in range(0, len(p), 2)]
 R = 420; disc = Point(0, 0).buffer(R, 48); near = box(-74, -74, 62, 62)
-house = unary_union([Polygon(pts(b[2])).buffer(0) for b in B if b[1] != '70'] + [box(-22.25, -7.5, 22.25, 7.5)])
+house = unary_union([Polygon(pts(b[2])).buffer(0) for b in B if b[1] != '70'] + [box(-15.92, -7.5, 18.8, 7.5).difference(box(15.42, 6.2, 19, 8))])
 line = lambda r: LineString(pts(r[1]))
 foot = [r for r in RO if r[0] <= 2.2]; road = [r for r in RO if r[0] > 2.2]
 asphalt = unary_union([line(r).buffer(r[0]/2+.35, cap_style='round', join_style='round') for r in road])
-yard = box(-22.4, 7.4, 26, 15.7); park = unary_union([box(-19, 43, 21, 47.2), box(-76, 34, -30, 39.4), box(31, 32.6, 62, 38)])
+yard = unary_union([box(-22, 13, 24, 15.7), box(-17, -31, 20, -8.4)]); park = box(-54, 30.5, -14, 36)
 asphalt = unary_union([asphalt, yard, park])
-paving = unary_union([line(r).buffer(1.1, cap_style='flat') for r in foot] + [box(-74, 15.7, 24.4, 18.7), box(2.4, -14.7, 5.1, -7.4), box(-22.3, -8.7, 22.3, -7.4), box(22.2, -8.7, 24, 9)])
+paving = unary_union([line(r).buffer(1.1, cap_style='flat') for r in foot] + [box(-22, 6, 24, 13), box(-16, -8.7, 19, -7.4), box(18.7, -8.7, 24, 9), box(-22.5, -8.7, -15.8, 9), box(-74, 17.6, 22, 19.4)])
 apron = unary_union([Polygon(pts(b[2])).buffer(0) for b in B]).buffer(1.1, join_style='mitre').difference(house)
-pitch0 = box(-38, -50, -7, -25)
+pitch0 = box(-15, -30, 9, -14)
 pitch = unary_union([pitch0] + [Polygon(pts(l[2])).buffer(0) for l in LA if l[0] == 'pitch'])
-bed = box(-21.8, 7.5, 3.0, 8.75); wells = unary_union([box(-21.4, -8.5, 2.5, -7.5), box(5.0, -8.5, 20.8, -7.5)])
-gate = box(-24, -25.2, -21, -18)
+bed = Polygon(); wells = unary_union([box(-15.6, -8.5, 2.5, -7.5), box(5.0, -8.5, 14.9, -7.5)])
+gate = Polygon()
 base = disc.difference(house).difference(wells)
+def polys(g): return [] if g.is_empty else [g] if g.geom_type == 'Polygon' else [q for h in getattr(g, 'geoms', []) for q in polys(h)]
+clean = lambda g: MultiPolygon(polys(shapely.set_precision(g, .001)))      # areas only: overlays also leave stray lines behind
 S = {}
-S['bed'] = bed
-S['pitch'] = pitch.difference(house).intersection(base)
-S['asphalt'] = asphalt.difference(unary_union([S['pitch'], bed])).intersection(base)
-S['paving'] = unary_union([paving, apron, gate]).difference(unary_union([S['asphalt'], S['pitch'], bed])).intersection(base)
-S['soil'] = unary_union([Polygon(pts(l[2])).buffer(0) for l in LA if l[0] == 'farmland']).difference(unary_union([S['asphalt'], S['paving']])).intersection(base)
-S['grass'] = base.difference(unary_union(list(S.values())))
-clean = lambda g: MultiPolygon(polys(g))
-def polys(g): return [] if g.is_empty else [g] if g.geom_type == 'Polygon' else [q for q in getattr(g, 'geoms', []) if q.geom_type == 'Polygon']
+S['bed'] = clean(bed)
+S['pitch'] = clean(pitch.difference(house).intersection(base))
+S['asphalt'] = clean(asphalt.difference(unary_union([S['pitch'], bed])).intersection(base))
+S['paving'] = clean(unary_union([paving, apron, gate]).difference(unary_union([S['asphalt'], S['pitch'], bed])).intersection(base))
+S['soil'] = clean(unary_union([Polygon(pts(l[2])).buffer(0) for l in LA if l[0] == 'farmland']).difference(unary_union([S['asphalt'], S['paving']])).intersection(base))
+S['grass'] = clean(base.difference(unary_union(list(S.values()))))
 S = {k: clean(g.buffer(0)) for k, g in S.items()}
 def tri(g):
     V, T = [], []
@@ -55,14 +56,14 @@ def grid(g, n):                                                                 
     return r
 for k, g in S.items():
     for nm, part in (('n', g.intersection(near)), ('f', g.difference(near))):
-        if part.is_empty: continue
+        if g.is_empty or part.is_empty: continue
         V, T = tri(part); 
         if T: out[k+'_'+nm] = [V, T]; tot += len(T)//3
-kz = unary_union([S['asphalt']]).boundary.intersection(Point(0, 10).buffer(135)).difference(unary_union([house.buffer(.4), yard.buffer(.2).difference(box(-23, 15.3, 27, 16.2)).difference(box(-23,7,-22,16)), bed.buffer(.2)])).simplify(.08)
+kz = unary_union([S['asphalt']]).boundary.intersection(Point(0, 10).buffer(135)).difference(unary_union([house.buffer(.4), yard.buffer(.3)])).simplify(.08)
 K = []
 for l in (kz.geoms if hasattr(kz, 'geoms') else [kz]):
     if l.geom_type == 'LineString' and l.length > .8: K.append([round(c, 2) for q in l.coords for c in q])
-random.seed(5); grass = prep(S['grass'].buffer(-1.2)); keep = prep(unary_union([house.buffer(4.4), box(-30, 7, 30, 38), pitch0.buffer(2.2)])); T = []; cell = {}
+random.seed(5); grass = prep(S['grass'].buffer(-1.2)); keep = prep(unary_union([house.buffer(4.4), box(-22, 7, 24, 22), pitch0.buffer(2.2)])); T = []; cell = {}
 roadd = unary_union([line(r) for r in road])
 def free(x, z, d):
     for i in range(int((x-d)//8), int((x+d)//8)+1):
@@ -77,18 +78,13 @@ for it in range(16000):
     d = roadd.distance(p); lim = 5.6 if rr < 130 else 8.5 if rr < 220 else 11
     if d > 15 and random.random() < .55: continue
     if free(x, z, lim) and len(T) < (190 if it < 8000 else 400): addt(x, z, .75+.55*random.random(), random.choice([0, 0, 1, 1, 2]))
-th = [[round(x, 2), round(21.0+.25*math.sin(x*3), 2), round(.85+.3*random.random(), 2)] for x in np.arange(-72, 60, 1.75) if not (-1.6 < x-17.8 < 1.6) and not (24 < x < 31.5) and int(x/1.75) % 9 != 4]
-posts = [[round(float(x), 1), 22.6, 0] for x in np.arange(-128, 170, 21.5) if not 23 < x < 33] + [[round(float(x), 1), 37.6, 0] for x in np.arange(-117, 170, 43) if not 22 < x < 45]
-parkp = prep(S['asphalt'].buffer(.3)); posts = [q for q in posts if not parkp.contains(Point(q[0], q[1]))]
+thok = prep(S['grass'].buffer(-.4)); th = [[round(float(x), 2), round(20.6+.25*math.sin(x*3), 2), round(.85+.3*random.random(), 2)] for x in np.arange(-60, 2, 1.75) if int(x/1.75) % 9 != 4]; th = [q for q in th if thok.contains(Point(q[0], q[1]))]
+postok = prep(unary_union([S['grass'], S['paving']]).buffer(-.3)); posts = [[round(float(x), 1), 19.0, 0] for x in np.arange(-91, 40, 21.5)] + [[round(float(x), 1), 29.6, 0] for x in np.arange(-52, 0, 18)]; posts = [q for q in posts if postok.contains(Point(q[0], q[1]))]
 cars = []
 def car(x, z, r, k=None): cars.append([round(x, 2), round(z, 2), round(r), random.choice([0, 0, 0, 0, 1, 1, 2, 3, 4, 5]) if k is None else k, random.choice([0, 0, 1, 2])])
-for i, x in enumerate(np.arange(-17.2, 20, 2.75)):
-    if random.random() < .78: car(float(x), 45.0+random.uniform(-.15, .15), 180*(random.random() < .3)+random.uniform(-2, 2))
-for x in np.arange(-74, -31, 2.8):
-    if random.random() < .7: car(float(x), 36.8, random.uniform(-2, 2))
-for x in np.arange(32.8, 61, 2.8):
-    if random.random() < .7: car(float(x), 35.4, random.uniform(-2, 2))
-for x, z, r, k in [(-20.6, 12.0, 90, 0), (-15.4, 12.2, 90, 1), (25.0, -12, 1, 0), (24.9, -24, 181, 2), (25, -40, 0, 0), (-42.8+4.2, -21.0, 0, 3), (-60, 26.4, 90, 0), (52, 30.3, -90, 0), (101, 26.0, 90, 4), (-101, 29.8, -90, 1), (-11.0, -14.6, 90, 0)]: car(x, z, r, k)
+for x in np.arange(-52, -15, 2.8):
+    if random.random() < .75: car(float(x), 33.6, random.uniform(-2, 2))
+for x, z, r, k in [(-19.4, 14.1, 90, 1), (-38, 14.0, 90, 0), (-66, 14.2, -90, 3), (13.4, -15.5, 1, 0), (13.6, -21.5, 181, 2), (17.2, -26, 0, 0)]: car(x, z, r, k)
 ok = []
 for c in cars:
     if not house.buffer(.8).contains(Point(c[0], c[1])): ok.append(c)

@@ -41,12 +41,12 @@ function place() { const c = app.cell?.id || 'x', t = app.cell?.type; sound.at(c
 
 /* ---------- framing for every screen shape ---------- */
 const wide = () => innerWidth / innerHeight, narrow = () => innerWidth <= 720 && wide() < 1;
-function hero() { const a = wide(); if (narrow()) return { yaw: 40, pitch: 9, dist: 66, tx: 6, ty: 6.6, tz: 0, shift: [0, .36] }; if (innerHeight <= 480) return { yaw: 30, pitch: 9, dist: 52, tx: 1, ty: 6.5, tz: 0, shift: [.3, -.02] }; return { yaw: 30, pitch: 8.5, dist: a < 1.45 ? 60 : 51, tx: 1.5, ty: 7, tz: 0, shift: [a < 1.45 ? .12 : .2, a < 1.45 ? .22 : .07] }; }
+function hero() { const a = wide(); if (narrow()) return { yaw: 40, pitch: 9, dist: 66, tx: 5, ty: 7, tz: 0, shift: [0, .36] }; if (innerHeight <= 480) return { yaw: 30, pitch: 9, dist: 52, tx: 1.5, ty: 6.8, tz: 0, shift: [.3, -.02] }; return { yaw: 30, pitch: 8.5, dist: a < 1.45 ? 58 : 48, tx: 1.8, ty: 7.4, tz: 0, shift: [a < 1.45 ? .12 : .2, a < 1.45 ? .22 : .07] }; }
 // distance at which something so wide and so high fits
 const fit = (w, h) => { const t = Math.tan(fovNow(42) / 2); return Math.max(w / 2 / (t * wide()), h / 2 / t); };
-function apart() { return { yaw: 28, pitch: 18, dist: fit(54, 42) + 14, tx: 0, ty: 16.8, tz: 0, shift: [wide() < 1 ? -.1 : 0, 0] }; }
+function apart() { return { yaw: 28, pitch: 18, dist: fit(44, 42) + 13, tx: 1.44, ty: 17, tz: 0, shift: [wide() < 1 ? -.1 : 0, 0] }; }
 // one storey from above; on an upright screen the building lies along the height of it
-function flat(f) { const ty = app.openY(f); return wide() < 1 ? { yaw: 90, pitch: 62, dist: fit(23, 44) + 4, tx: 0, ty, tz: 0, shift: [-.13, 0] } : { yaw: 16, pitch: 50, dist: fit(50, 25) + 9, tx: 0, ty, tz: 0, shift: [-.03, .02] }; }
+function flat(f) { const ty = app.openY(f); return wide() < 1 ? { yaw: 90, pitch: 62, dist: fit(23, 37) + 4, tx: 1.44, ty, tz: 0, shift: [-.13, 0] } : { yaw: 16, pitch: 50, dist: fit(42, 25) + 8, tx: 1.44, ty, tz: 0, shift: [-.03, .02] }; }
 // neighbours' roofs: how high the camera has to be on this side of the school so that no house stands in the way
 const HOUSES = BUILDINGS.filter(b => b[1] !== '70').map(([fl, no, p]) => ({ p, h: (no === '71' ? 15.3 : (fl || 5) * 3) + 2.6 })).filter(b => Math.hypot(b.p[0], b.p[1]) < 170), inside = (p, x, z) => { let c = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > z) !== (p[j + 1] > z) && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c; };
 function clearPitch(o) { let m = 0; const y = o.yaw * Math.PI / 180, s = Math.sin(y), c = Math.cos(y); for (let d = 12; d <= o.dist + 3; d += 1.5) for (const b of HOUSES) { const x = o.tx + s * d, z = o.tz + c * d; if (inside(b.p, x, z)) m = Math.max(m, Math.atan2(b.h - o.ty, d)); } return m * 180 / Math.PI; }
@@ -84,7 +84,7 @@ const tools = () => ({ app, dir, player, page, tour, boards, sound, setMode, set
 
 /* ---------- going places ---------- */
 // where a visitor stands on arrival: x, z, look
-const SPOT = { lobby: [11.23, 4.9, 0], hall1: [4.4, 0, -90], office: [4.3, 2.4, -122], meeting: [-7.7, 2.3, -124], director: [-16.6, 2.2, -138], medic: [18.2, 2.3, 140], staff: [-9, -2.2, 62], wc1: [1.7, -2, -22], exit1: [3.7, -1.9, 0], vest1: [17.7, .9, 45], london: [15.9, 5.6, -55], hall2: [4.4, 0, -90], wc2: [1.7, -2, -22], chess: [16.4, -2.2, -50], vest2: [17.7, .9, 45], hall3: [16.4, 0, -90], it: [16.2, 2.3, -122], robot: [4.4, 2.3, -122], wc3: [1.7, -2, -22], vest3: [17.7, .9, 45], hall4: [16.4, 0, -90], dance: [16, 6.2, -52], wc4: [1.7, -2, -22], vest4: [17.7, .9, 45], vestb: [18.2, -.6, 150], canteen: [16.2, 5.6, -55], event: [1.2, -5.6, -148], sambo: [-13.6, 5.9, -50] };
+const SPOT = { lobby: [11.23, 4.9, 0], hall1: [4.4, 0, -90], office: [4.6, 2.3, -128], meeting: [-1.5, 2.3, -124], director: [-10.6, 2.2, -138], medic: [14.2, -2.2, -28], staff: [13.9, -2.2, -62], wc1: [1.7, -2, -22], exit1: [3.7, -1.9, 0], vest1: [15.9, .9, 45], london: [14.4, 5.6, -55], hall2: [4.4, 0, -90], wc2: [1.7, -2, -22], chess: [14.4, -2.1, -28], vest2: [15.9, .9, 45], hall3: [14.6, 0, -90], it: [14.5, 2.3, -122], robot: [4.4, 2.3, -122], wc3: [1.7, -2, -22], vest3: [15.9, .9, 45], hall4: [14.6, 0, -90], dance: [14.6, 6.2, -52], wc4: [1.7, -2, -22], vest4: [15.9, .9, 45], vestb: [15.9, -.6, 150], canteen: [14.6, 5.6, -50], event: [4.4, -5.6, -148], sambo: [-14.8, 5.9, 50] };
 // a class is entered at the back, by the lockers, with the board in view
 function spot(id) { if (SPOT[id]) return SPOT[id]; const r = app.rooms.get(id); return r.z1 > 0 ? [r.ix1 - .62, r.iz0 + .85, -118] : [r.ix0 + .62, r.iz1 - .85, 62]; }
 function stand(id) { const r = ROOMS.find(q => q.id === id), [x, z, yaw] = spot(id); app.open = 0; app.mode = 'walk'; app.shift = [0, 0]; app.auto = false; player.level = wide() < 1 ? -11 : -3; player.place(x, z, r.st, yaw, player.level); app.snap = true; }

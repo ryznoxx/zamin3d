@@ -5,9 +5,9 @@ from shapely import wkb
 from shapely.geometry import Polygon, LineString, box
 from shapely.ops import unary_union
 G = sys.argv[1]; OUT = sys.argv[2]
-LON, LAT, AZ = 69.193731, 41.209035, math.radians(32)
+LON, LAT, AZ = 69.198823, 41.217239, math.radians(32)   # centre of the block under the school's own map pin
 KX, KY = 111320*math.cos(math.radians(LAT)), 111050.0
-SHIFT = 1.75                      # the modelled block is 3.5 m longer than the OSM outline
+SHIFT = -1.44                     # the modelled block runs from x -15.92 to 18.8
 def loc(lon, lat):
     e, n = (lon-LON)*KX, (lat-LAT)*KY
     return e*math.sin(AZ)+n*math.cos(AZ)-SHIFT, e*math.cos(AZ)-n*math.sin(AZ)
@@ -32,6 +32,10 @@ for r in rows('building', 'num_floors, height, class, subtype'):
             if P.buffer(1).contains(__import__('shapely').geometry.Point(hx, hz)): num, fl = n, fl or f
         out.append(dict(p=P, a=P.area, f=fl, h=r[1], c=r[2], n=num, x=cx, z=cz))
 out.sort(key=lambda b: math.hypot(b['x'], b['z']))
+for b in out:                     # 70 is the school itself, 71 its two neighbours in the same row
+    if b['h'] and b['h'] < 5: b['f'] = 1
+    if b['n'] in ('70', '71'): b['n'] = None
+    if abs(b['z']) < 4 and abs(b['x']) < 60: b['n'] = '70' if abs(b['x']) < 10 else '71'
 for b in out[:26]: print(round(b['x']), round(b['z']), 'A', round(b['a']), 'fl', b['f'], 'h', b['h'], b['c'], '#', b['n'], [ (round(x,1),round(z,1)) for x,z in list(b['p'].exterior.coords)[:-1]][:8])
 print(len(out), 'buildings;', sum(1 for b in out if b['f']), 'with floors')
 roads = []

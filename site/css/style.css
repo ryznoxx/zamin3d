@@ -42,9 +42,9 @@ h2:focus, #view:focus { outline: 0; box-shadow: none; }
 #load { position: fixed; inset: 0; z-index: 20; background-color: #fdfdfa; background-image: linear-gradient(90deg, transparent calc(var(--m) - 1px), #e79a9a calc(var(--m) - 1px) calc(var(--m) + .6px), transparent calc(var(--m) + .6px)), linear-gradient(#cfdff3 1px, transparent 1px), linear-gradient(90deg, #cfdff3 1px, transparent 1px); background-size: 100% 100%, 22px 22px, 22px 22px; --m: 88px; transition: opacity 1.1s ease; }
 #load.gone { opacity: 0; pointer-events: none; } #load.off { display: none; } #load.failed { transition: none; } #load.failed :is(header, #load-now) { display: none; }
 #ink { position: absolute; inset: 0; width: 100%; height: 100%; }
-#load header { position: absolute; top: calc(var(--t) + 24px); left: calc(var(--m) + 22px); max-width: min(470px, calc(100% - var(--m) - 44px)); color: #1c3f9f; }
+#load header { position: absolute; top: calc(var(--t) + 24px); left: calc(var(--m) + 22px); max-width: min(860px, calc(100% - var(--m) - 44px)); color: #1c3f9f; }
 #load .name { font-size: clamp(30px, 4.2vw, 50px); }
-#load .sub { margin-top: 10px; color: #33508f; max-width: 40ch; }
+#load .sub { margin-top: 10px; color: #33508f; }
 #load-now { position: absolute; left: calc(var(--m) + 22px); bottom: calc(var(--b) + 26px); font-weight: 500; color: #1c3f9f; } #load-now b { font: 700 18px Bitter, serif; margin-inline-start: 6px; font-variant-numeric: tabular-nums; }
 .nojs { position: fixed; inset: auto 0 0; z-index: 30; padding: 20px; background: var(--blue); color: #fff; }
 

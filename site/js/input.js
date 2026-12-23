@@ -1,6 +1,6 @@
 // Hands and feet: a visitor who walks, and a camera that circles the building.
 import { clamp, lerp } from './engine/math.js';
-import { ROOMS, OPEN, STAIRS, LEV, ORDER, XL, XR, IZ, HP, CZ } from './plan.js';
+import { ROOMS, OPEN, STAIRS, LEV, ORDER, X0, X1, XL, XR, IZ, HP, CZ } from './plan.js';
 import { FLIGHTS } from './rooms.js';
 import { EYE } from './app.js';
 
@@ -24,7 +24,7 @@ export class Player {
     const k = (f.x1 - f.x0) / 4, a = f.mid + f.first * k, b = f.mid - f.first * k, zl = f.zs - f.run - .5, half = f.y0 + f.n * f.rise, P = up ? [[a, -2.05], [a, zl], [b, zl], [b, -2.05], [b, -.9]] : [[b, -2.05], [b, zl], [a, zl], [a, -2.05], [a, -.9]]; const past = up ? w.y > half - .1 : w.y < half + .1, low = up ? w.y > f.y0 + .1 : w.y < f.y1 - .1; if (past && w.z < -2.3) P.splice(0, 2); else if (low && w.z < -2.3) P.splice(0, 1);
     this.path = P; this.then = null; this.climbing = true; this.len = 9; this.a.fx.ring = null; return true;
   }
-  canClimb() { const c = this.a.cell, w = this.w; if (!c || c.id === 'x') return null; const near = c.stair || (c.type === 'vest' || c.type === 'vestb') || (/^hall|sambo/.test(c.id) && w.x < -18.5 && w.z < 1.5); if (!near) return null; return { up: w.y < LEV[4].y - .4, down: w.y > LEV.b.y + .4 }; }
+  canClimb() { const c = this.a.cell, w = this.w; if (!c || c.id === 'x') return null; const near = c.stair || (c.type === 'vest' || c.type === 'vestb') || (/^hall|sambo/.test(c.id) && w.x < -12.5 && w.z < 1.5); if (!near) return null; return { up: w.y < LEV[4].y - .4, down: w.y > LEV.b.y + .4 }; }
   key(e, down) { const m = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', KeyD: 'r', ArrowLeft: 'tl', ArrowRight: 'tr', KeyQ: 'tl', KeyE: 'tr', ShiftLeft: 'run', ShiftRight: 'run' }[e.code]; if (!m) return false; down ? this.keys.add(m) : this.keys.delete(m); return true; }
   step(dt) {
     const K = this.keys, w = this.w; let f = (K.has('f') ? 1 : 0) - (K.has('b') ? 1 : 0) - this.joy[1], s = (K.has('r') ? 1 : 0) - (K.has('l') ? 1 : 0) + this.joy[0]; const tr = (K.has('tr') ? 1 : 0) - (K.has('tl') ? 1 : 0); if (tr) { this.yaw = wrap(this.yaw + tr * 92 * dt); this.look = null; } this.busy = Math.max(0, (this.busy || 0) - dt);
@@ -45,7 +45,7 @@ export class Player {
   aim(px, py) {
     const { o, d } = this.a.ray(px, py), w = this.w, out = w.st === '0'; if (d[1] > -.012 && !out) { const L = 30, h = Math.hypot(d[0], d[2]) || 1; return this.before(d[0] / h, d[2] / h, L); } const y = out || (w.st === '1' && Math.abs(w.z) > 7.6) ? 0 : w.y, t = (o[1] - y) / -d[1]; if (!(t > 0)) return null; const dist = Math.min(t * Math.hypot(d[0], d[2]), out ? 60 : 32), h = Math.hypot(d[0], d[2]) || 1; return this.before(d[0] / h, d[2] / h, dist);
   }
-  before(ux, uz, dist) { const w = this.w; if (w.st === '0' || Math.abs(w.z) > 7.6) return [w.x + ux * dist, w.z + uz * dist]; let r = 0, bad = 0; for (let s = .1; s <= dist; s += .1) { const x = w.x + ux * s, z = w.z + uz * s; if (w.st === '1' && (Math.abs(z) > 7.75 || Math.abs(x) > 22.3)) { r = s; bad = 0; continue; } if (inside(w.st, x, z) || gap(w.st, x, z)) { r = s; bad = 0; } else if ((bad += .1) > .25) return [w.x + ux * Math.max(0, r - .3), w.z + uz * Math.max(0, r - .3)]; } return [w.x + ux * dist, w.z + uz * dist]; }
+  before(ux, uz, dist) { const w = this.w; if (w.st === '0' || Math.abs(w.z) > 7.6) return [w.x + ux * dist, w.z + uz * dist]; let r = 0, bad = 0; for (let s = .1; s <= dist; s += .1) { const x = w.x + ux * s, z = w.z + uz * s; if (w.st === '1' && (Math.abs(z) > 7.75 || x < X0 || x > X1)) { r = s; bad = 0; continue; } if (inside(w.st, x, z) || gap(w.st, x, z)) { r = s; bad = 0; } else if ((bad += .1) > .25) return [w.x + ux * Math.max(0, r - .3), w.z + uz * Math.max(0, r - .3)]; } return [w.x + ux * dist, w.z + uz * dist]; }
 }
 
 // Pointer, wheel and keys. `mode()` is 'walk', 'orbit' or '' (busy); the callbacks do the rest
